@@ -17,12 +17,12 @@
 <link rel="apple-touch-icon" id="touchIcon" href="">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap">
 <style>
 :root{
   --bg:#0e181c;--bg2:#091114;--panel:#142228;--panel2:#1a2b32;--line:rgba(236,230,217,.09);--line2:rgba(236,230,217,.16);
   --ink:#ece6d9;--mute:#9cabaa;--dim:#879a9b;--amber:#f0a45a;--gold:#f5c879;--ember:#e07a55;--sage:#8fc49a;--slate:#7fa9c0;
-  --sans:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --sans:Barlow,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   --mono:"Space Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
   --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);
   color-scheme:dark;
@@ -104,9 +104,9 @@ h1,h2,h3,h4,p{margin:0}
 .safe .amt{font:700 28px/1.15 var(--mono)}
 .safe.over .amt{color:var(--ember)}
 .safe .sub{font-size:12.5px;color:var(--mute)}
-.streak{display:grid;place-items:center;text-align:center;width:74px;height:74px;border-radius:50%;background:rgba(9,16,19,.5);border:1px solid var(--line);flex:none}
-.streak b{font:700 24px/1 var(--mono);color:var(--gold)}
-.streak span{font-size:11.5px;color:var(--mute);line-height:1.1}
+.streak{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;text-align:center;width:80px;height:80px;border-radius:50%;background:rgba(9,16,19,.5);border:1px solid var(--line);flex:none}
+.streak b{display:block;font:700 24px/1.45 var(--mono);color:var(--gold)}
+.streak span{display:block;font-size:11.5px;color:var(--mute);line-height:1.15}
 .tick{display:block;width:100%;margin-top:12px;padding:12px 14px;border-radius:16px;background:var(--panel);border:1px solid var(--line)}
 .tick .st{display:flex;justify-content:space-between;font:12px var(--mono);color:var(--amber)}
 .tick .st span:last-child{color:var(--dim)}
@@ -152,18 +152,17 @@ h1,h2,h3,h4,p{margin:0}
 .ph p{color:var(--mute);margin-top:6px;font-size:14px}
 .freq{display:flex;align-items:center;gap:10px;margin-top:8px;font:12.5px var(--mono);color:var(--mute)}
 .sig{display:flex;align-items:flex-end;gap:2px;height:12px}
-.sig i{width:3px;background:var(--sage);border-radius:1px;animation:sig 1.6s ease-in-out infinite}
-.sig i:nth-child(1){height:4px}.sig i:nth-child(2){height:7px;animation-delay:.2s}.sig i:nth-child(3){height:10px;animation-delay:.4s}.sig i:nth-child(4){height:12px;animation-delay:.6s}
-@keyframes sig{50%{opacity:.35}}
+.sig i{width:3px;background:var(--sage);border-radius:1px}
+.sig i:nth-child(1){height:4px}.sig i:nth-child(2){height:7px}.sig i:nth-child(3){height:10px}.sig i:nth-child(4){height:12px}
 .priv{display:inline-flex;align-items:center;gap:7px;margin-top:12px;padding:6px 11px;border-radius:99px;background:rgba(143,196,154,.08);border:1px solid rgba(143,196,154,.22);color:var(--sage);font-size:12.5px;font-weight:500}
 .priv svg{width:14px;height:14px}
 .disp{position:relative;margin-top:14px;padding:16px 16px 14px;border-radius:20px;border:1px solid var(--line2);background:radial-gradient(120% 90% at 100% 0%,rgba(240,164,90,.13),transparent 60%),repeating-linear-gradient(0deg,rgba(255,255,255,.018) 0 1px,transparent 1px 3px),var(--panel);overflow:hidden}
 .disp .dh{display:flex;align-items:center;gap:8px;font:12.5px var(--mono);color:var(--amber)}
 .disp .dh em{font-style:normal;color:var(--dim);margin-left:auto}
-.live{width:8px;height:8px;border-radius:50%;background:var(--ember);animation:live 1.6s ease-in-out infinite}
-@keyframes live{50%{opacity:.3}}
+.live{width:8px;height:8px;border-radius:50%;background:var(--ember)}
+@keyframes caret{50%{opacity:0}}
 .disp p{margin-top:10px;font-size:18px;line-height:1.45;min-height:3em}
-.disp p.typing::after{content:"";display:inline-block;width:8px;height:1.05em;margin-left:2px;vertical-align:-.15em;background:var(--amber);animation:live .8s steps(1) infinite}
+.disp p.typing::after{content:"";display:inline-block;width:8px;height:1.05em;margin-left:2px;vertical-align:-.15em;background:var(--amber);animation:caret .8s steps(1) infinite}
 .disp .da{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px}
 .disp .da .btn{white-space:nowrap;flex:none}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:14px;font-weight:600;font-size:14.5px}
@@ -354,7 +353,7 @@ h1,h2,h3,h4,p{margin:0}
             <div class="amt" id="safeAmt">₹0</div>
             <div class="sub" id="safeSub"></div>
           </div>
-          <div class="streak" aria-label="Under-budget streak"><div><b id="streakN">0</b><br><span>day<br>streak</span></div></div>
+          <div class="streak" aria-label="Under-budget streak"><b id="streakN">0</b><span>day<br>streak</span></div>
         </div>
         <button class="tick" data-go="radio" aria-label="Latest radio dispatch, open Watchtower Radio"><div class="st"><span id="tkStamp">CH-04</span><span>The Lookout</span></div><p id="tkText"></p></button>
         <div class="card">
@@ -1169,7 +1168,7 @@ function cardSVG(){
   sv.querySelectorAll('.beacon,.hit,title').forEach(e=>e.remove());sv.querySelectorAll('[role]').forEach(e=>{e.removeAttribute('role');e.removeAttribute('tabindex');e.removeAttribute('aria-label')});
   const res=SP.filter(s=>M.status[s.id]==='res').length,d=S.dispatches[0];
   let q=wrap(redact(d?d.text:'All quiet on CH-04.'),46);if(q.length>4){q=q.slice(0,4);q[3]=q[3].replace(/\s*\S*$/,'')+'…'}
-  const MONO='Space Mono, ui-monospace, Menlo, monospace',SANS='Inter, -apple-system, Segoe UI, Roboto, sans-serif';
+  const MONO='Space Mono, ui-monospace, Menlo, monospace',SANS='Barlow, -apple-system, Segoe UI, Roboto, sans-serif';
   const st=[[`${res} of 6`,'Species here'],[String(M.streak),'Day streak'],[pct(M.reservePct),'Savings goal']];
   const now=new Date(vnow());
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 680" width="360" height="680" font-family="${SANS}">
