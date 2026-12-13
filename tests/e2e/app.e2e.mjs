@@ -153,11 +153,16 @@ test('demo valley opens with a daily report titled for the time of day', async (
   await ctx.close();
 });
 
-test('hunt: the zone with fresh tracks keeps its place in the zone bar', async () => {
+test('hunt: the zone with fresh tracks stays in place and in view', async () => {
   const { ctx, page } = await open(await demoWithHunt());
   await page.waitForSelector('#trackChip:not([hidden])');
   const boxes = await page.$$eval('#zones button', els => els.map(b => { const r = b.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.height)]; }));
   assert.equal(new Set(boxes.map(String)).size, 1, `zone buttons differ: ${JSON.stringify(boxes)}`);
+  const marked = await page.$eval('#zones button[data-z="meadow"]', b => {
+    const paw = b.querySelector('.paw');
+    return { text: b.textContent.trim(), opacity: getComputedStyle(b).opacity, paw: paw && getComputedStyle(paw).display };
+  });
+  assert.deepEqual(marked, { text: 'Meadow', opacity: '1', paw: 'block' });
   await ctx.close();
 });
 

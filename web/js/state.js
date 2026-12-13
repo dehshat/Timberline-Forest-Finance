@@ -51,7 +51,9 @@ export function markVisit(S, now) {
 }
 
 /* ---------- persistence ---------- */
-export function load(storage = globalThis.localStorage) {
+// Some webviews and sandboxed frames throw on the localStorage getter itself.
+const local = () => { try { return globalThis.localStorage || null; } catch (e) { return null; } };
+export function load(storage = local()) {
   try {
     const raw = storage?.getItem(KEY);
     if (raw) { const s = normalize(JSON.parse(raw)); if (s) return s; }
@@ -60,10 +62,11 @@ export function load(storage = globalThis.localStorage) {
   } catch (e) { /* fall through to a fresh start */ }
   return null;
 }
-export function save(S, storage = globalThis.localStorage) {
-  try { storage?.setItem(KEY, JSON.stringify(S)); return true; } catch (e) { return false; }
+export function save(S, storage = local()) {
+  if (!storage) return false;
+  try { storage.setItem(KEY, JSON.stringify(S)); return true; } catch (e) { return false; }
 }
-export function clearAll(storage = globalThis.localStorage) {
+export function clearAll(storage = local()) {
   try { storage?.removeItem(KEY); storage?.removeItem(LEGACY_KEY); } catch (e) { /* ignore */ }
 }
 

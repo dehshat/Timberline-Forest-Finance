@@ -43,3 +43,16 @@ test('v1 migration keeps only entries the person typed', () => {
   assert.equal(S.txns.length, 1);
   assert.equal(S.budget, 18000);
 });
+
+test('a storage getter that throws still lets the app start', () => {
+  const before = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, get() { throw new Error('SecurityError'); } });
+  try {
+    assert.equal(load(), null);
+    assert.equal(save(newForest({ budget: 20000, goalTarget: 40000, now: NOW })), false);
+    assert.doesNotThrow(() => clearAll());
+  } finally {
+    if (before) Object.defineProperty(globalThis, 'localStorage', before);
+    else delete globalThis.localStorage;
+  }
+});

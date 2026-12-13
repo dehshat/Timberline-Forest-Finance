@@ -166,7 +166,7 @@ function updateZones(v) {
   $$('#zones button').forEach(b => {
     const z = ZONES.find(x => x.id === b.dataset.z);
     b.classList.toggle('on', v.cx >= z.x0 && v.cx < z.x1);
-    b.classList.toggle('tracks', zoneHint === z.id);
+    b.classList.toggle('has-tracks', zoneHint === z.id);
   });
   H.scroll?.(v);
 }
