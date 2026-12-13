@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The lookout tower with its lit window. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+    <group android:translateY="-34">
+        <path android:fillColor="#FF0C1814" android:pathData="M232,418L244,258H268L280,418H266L258,300H254L246,418Z M226,258H286V248H226Z M232,248V206H280V248Z M220,208L256,180L292,208Z M253,180h6v-16h-6z" />
+        <path android:strokeColor="#FF0C1814" android:strokeWidth="5" android:pathData="M246,300L266,330M266,300L246,330M244,340L268,372M268,340L244,372" />
+        <path android:fillColor="#FFFFD27A" android:pathData="M240,216h32v18h-32z" />
+    </group>
+</vector>

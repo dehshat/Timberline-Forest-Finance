@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Notification icon: the lookout tower as a single-colour mark. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path android:fillColor="#FFFFFFFF" android:pathData="M6.5,7.2L12,3L17.5,7.2Z" />
+    <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd" android:pathData="M7.6,7.2h8.8v5h-8.8z M9.2,8.4h5.6v2.2h-5.6z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M6.8,12.2h10.4v1.4h-10.4z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M8.6,13.6h1.7L9.4,21.5H7.6Z M13.7,13.6h1.7l1,7.9h-1.8Z" />
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="1.1" android:pathData="M9.6,15.2L14.5,19.4M14.4,15.2L9.5,19.4" />
+</vector>

@@ -26,3 +26,11 @@ The Lookout is a ranger in a fire watchtower who reports on the user's finances 
 - Run **Humanizer** on every user-facing Lookout dispatch and on UI copy before shipping.
 - Use **Context7** for current library docs instead of relying on memory.
 - Use **frontend-design** / **ui-ux-pro-max** for UI direction. Use **superpowers** workflows (plan → test → implement) for non-trivial features.
+- For Android changes, use the **mobile** MCP with an emulator or USB phone: install `android/app/build/outputs/apk/debug/app-debug.apk` and click through the affected flows.
+- Run `npm test` before committing, and `npm run e2e` after UI changes. If the Lookout's replies change, the voice test must still pass.
+
+## Project layout
+- `web/` is the app (ES modules, no build step). `android/` wraps it in a WebView and copies `web/` into the APK at build time, so edit `web/` only.
+- `web/js/ai/` holds the on-device Lookout. Retrain with `npm run train`; never edit `model-data.js` by hand.
+- `tests/` runs on Node 22 with `node --test`. `store/` holds the Play listing kit and release guide.
+- Signing keys and `android/keystore.properties` never go in the repo.

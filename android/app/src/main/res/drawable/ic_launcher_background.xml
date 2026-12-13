@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The valley at dusk, drawn on the 512 grid of web/icons/icon.svg and lifted so the tower sits centred. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+    <group android:translateY="-34">
+        <path android:pathData="M0,0h512v600h-512z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="0" android:startY="34" android:endX="0" android:endY="546">
+                    <item android:offset="0" android:color="#FF20344B" />
+                    <item android:offset="0.55" android:color="#FFB8694A" />
+                    <item android:offset="0.8" android:color="#FFF3BF78" />
+                </gradient>
+            </aapt:attr>
+        </path>
+        <path android:fillColor="#FFFBE3A8" android:pathData="M286,300a52,52 0,1 0,104 0a52,52 0,1 0,-104 0z" />
+        <path android:fillColor="#FF58728A" android:pathData="M0,330L70,268L120,292L190,214L250,272L300,236L372,300L430,250L512,318V600H0Z" />
+        <path android:fillColor="#FFD8DFE0" android:pathData="M190,214L214,238L202,236L194,248L184,236L172,240Z" />
+        <path android:fillColor="#FF24423A" android:pathData="M0,380L80,350L160,366L240,340L330,362L420,344L512,360V600H0Z" />
+        <path android:fillColor="#FF17302A" android:pathData="M44,386L60,330L76,386Z M84,380L104,312L124,380Z M404,384L422,322L440,384Z M444,390L462,332L480,390Z" />
+        <path android:fillColor="#FF0C1814" android:pathData="M0,430L120,410L256,424L390,406L512,420V600H0Z" />
+    </group>
+</vector>

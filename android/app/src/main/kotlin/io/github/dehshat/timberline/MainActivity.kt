@@ -1,0 +1,333 @@
+package io.github.dehshat.timberline
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.Color
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.os.SystemClock
+import android.view.View
+import android.view.ViewTreeObserver
+import android.webkit.RenderProcessGoneDetail
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.FrameLayout
+import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
+import androidx.activity.SystemBarStyle
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.webkit.WebViewAssetLoader
+import org.json.JSONObject
+import java.io.ByteArrayInputStream
+import java.util.concurrent.Executors
+
+/**
+ * Hosts the Timberline web app from bundled assets. The app never touches the network:
+ * there is no INTERNET permission, and every request outside the bundled assets is refused.
+ */
+class MainActivity : ComponentActivity() {
+
+    private lateinit var web: WebView
+    private var webGone = false
+    private val io = Executors.newSingleThreadExecutor()
+
+    private var bridgeReady = false // the page has loaded and window.TimberlineBridge exists
+    private var firstPaint = false // the web app has drawn its first screen
+    private val startedAt = SystemClock.uptimeMillis()
+
+    private var insetTop = 0f
+    private var insetBottom = 0f
+
+    @Volatile
+    private var sharedText: String? = null
+    private var pendingSave: String? = null
+
+    private val assetLoader by lazy {
+        WebViewAssetLoader.Builder()
+            .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
+            .build()
+    }
+
+    private val createDocument = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        val text = pendingSave
+        pendingSave = null
+        if (uri == null || text == null) callJs("onFileError", "cancelled") else writeText(uri, text)
+    }
+
+    private val openDocument = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) callJs("onFileError", "cancelled") else readText(uri)
+    }
+
+    private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (!granted) {
+            callJs("onNotice", getString(R.string.notifications_off))
+        }
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+        )
+        super.onCreate(savedInstanceState)
+        handleIntent(intent)
+
+        WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG)
+        web = WebView(this).apply {
+            setBackgroundColor(NIGHT)
+            isVerticalScrollBarEnabled = false
+            overScrollMode = View.OVER_SCROLL_NEVER
+            settings.apply {
+                javaScriptEnabled = true
+                domStorageEnabled = true
+                allowFileAccess = false
+                allowContentAccess = false
+                blockNetworkLoads = true
+                mediaPlaybackRequiresUserGesture = true
+                setSupportZoom(false)
+                builtInZoomControls = false
+                displayZoomControls = false
+                setSupportMultipleWindows(false)
+                javaScriptCanOpenWindowsAutomatically = false
+                textZoom = 100
+            }
+            addJavascriptInterface(NativeBridge(this@MainActivity), "TimberlineNative")
+            webViewClient = AppClient()
+        }
+
+        val root = FrameLayout(this).apply {
+            setBackgroundColor(NIGHT)
+            addView(web, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        }
+        setContentView(root)
+
+        // Edge to edge: the page draws under the system bars and gets their sizes as CSS variables.
+        ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            val imeVisible = insets.isVisible(WindowInsetsCompat.Type.ime())
+            val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
+            v.setPadding(bars.left, 0, bars.right, if (imeVisible) ime.bottom else 0)
+            val d = resources.displayMetrics.density
+            insetTop = bars.top / d
+            insetBottom = if (imeVisible) 0f else bars.bottom / d
+            pushInsets()
+            WindowInsetsCompat.CONSUMED
+        }
+
+        // Keep the launch screen up until the valley has drawn, so there is no blank frame.
+        root.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
+            override fun onPreDraw(): Boolean {
+                val go = firstPaint || SystemClock.uptimeMillis() - startedAt > 2500
+                if (go) root.viewTreeObserver.removeOnPreDrawListener(this)
+                return go
+            }
+        })
+
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (!bridgeReady) return leave()
+                web.evaluateJavascript("(window.TimberlineBridge && TimberlineBridge.onBack()) ? 1 : 0") { r ->
+                    if (r?.trim() != "1") leave()
+                }
+            }
+
+            private fun leave() {
+                isEnabled = false
+                onBackPressedDispatcher.onBackPressed()
+                isEnabled = true
+            }
+        })
+
+        // Everything the page needs is in localStorage, so a fresh load is always correct.
+        web.loadUrl(START_URL)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleIntent(intent) // picked up by the page in onResume
+    }
+
+    override fun onResume() {
+        super.onResume()
+        web.onResume()
+        callJs("onResume")
+    }
+
+    override fun onPause() {
+        web.onPause()
+        super.onPause()
+    }
+
+    override fun onDestroy() {
+        io.shutdown()
+        if (!webGone) web.destroy()
+        super.onDestroy()
+    }
+
+    private fun handleIntent(intent: Intent?) {
+        if (intent?.action == Intent.ACTION_SEND && intent.type?.startsWith("text/") == true) {
+            sharedText = intent.getStringExtra(Intent.EXTRA_TEXT)?.take(2000)
+        }
+    }
+
+    /* ---------- called from NativeBridge ---------- */
+
+    fun takeSharedText(): String {
+        val t = sharedText
+        sharedText = null
+        return t ?: ""
+    }
+
+    fun onFirstPaint() = runOnUiThread {
+        firstPaint = true
+        web.invalidate()
+    }
+
+    fun haptic(kind: String) = runOnUiThread {
+        val c = when (kind) {
+            "success" -> if (Build.VERSION.SDK_INT >= 30) android.view.HapticFeedbackConstants.CONFIRM else android.view.HapticFeedbackConstants.VIRTUAL_KEY
+            "heavy" -> android.view.HapticFeedbackConstants.LONG_PRESS
+            else -> android.view.HapticFeedbackConstants.CLOCK_TICK
+        }
+        web.performHapticFeedback(c)
+    }
+
+    fun setReminder(on: Boolean, hour: Int, minute: Int, title: String, body: String) {
+        Reminders.save(this, on, hour, minute, title, body)
+        if (on && Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            runOnUiThread { notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS) }
+        }
+    }
+
+    fun saveFile(name: String, text: String) = runOnUiThread {
+        pendingSave = text
+        try {
+            createDocument.launch(name)
+        } catch (e: Exception) {
+            pendingSave = null
+            callJs("onFileError", "No app here can save files.")
+        }
+    }
+
+    fun openFile() = runOnUiThread {
+        try {
+            openDocument.launch(arrayOf("application/json", "text/plain", "application/octet-stream"))
+        } catch (e: Exception) {
+            callJs("onFileError", "No app here can open files.")
+        }
+    }
+
+    fun shareImage(base64: String, text: String) {
+        io.execute {
+            try {
+                val bytes = android.util.Base64.decode(base64, android.util.Base64.DEFAULT)
+                val dir = java.io.File(cacheDir, "shared").apply { mkdirs() }
+                val file = java.io.File(dir, "timberline-postcard.png").apply { writeBytes(bytes) }
+                val uri = androidx.core.content.FileProvider.getUriForFile(this, "$packageName.files", file)
+                val send = Intent(Intent.ACTION_SEND).apply {
+                    type = "image/png"
+                    putExtra(Intent.EXTRA_STREAM, uri)
+                    if (text.isNotBlank()) putExtra(Intent.EXTRA_TEXT, text)
+                    clipData = android.content.ClipData.newRawUri("", uri)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                runOnUiThread { startActivity(Intent.createChooser(send, null)) }
+            } catch (e: Exception) {
+                callJs("onNotice", getString(R.string.share_failed))
+            }
+        }
+    }
+
+    fun shareText(text: String) = runOnUiThread {
+        val send = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, text)
+        }
+        startActivity(Intent.createChooser(send, null))
+    }
+
+    /* ---------- helpers ---------- */
+
+    private fun writeText(uri: Uri, text: String) = io.execute {
+        try {
+            contentResolver.openOutputStream(uri, "wt")?.use { it.write(text.toByteArray(Charsets.UTF_8)) }
+                ?: error("no stream")
+            callJs("onFile", "saved")
+        } catch (e: Exception) {
+            callJs("onFileError", "Could not save the file.")
+        }
+    }
+
+    private fun readText(uri: Uri) = io.execute {
+        try {
+            val text = contentResolver.openInputStream(uri)?.use { input ->
+                val bytes = input.readBytes()
+                require(bytes.size <= MAX_IMPORT) { "too big" }
+                String(bytes, Charsets.UTF_8)
+            } ?: error("no stream")
+            callJs("onFile", text)
+        } catch (e: Exception) {
+            callJs("onFileError", "Could not read that file.")
+        }
+    }
+
+    private fun pushInsets() {
+        if (bridgeReady) web.evaluateJavascript("window.TimberlineBridge && TimberlineBridge.setInsets($insetTop, $insetBottom)", null)
+    }
+
+    /** Calls window.TimberlineBridge[fn](...args) with each argument passed as a JS string literal. */
+    fun callJs(fn: String, vararg args: String) {
+        val list = args.joinToString(",") { JSONObject.quote(it) }
+        runOnUiThread {
+            if (bridgeReady) web.evaluateJavascript("window.TimberlineBridge && TimberlineBridge.$fn && TimberlineBridge.$fn($list)", null)
+        }
+    }
+
+    private inner class AppClient : WebViewClient() {
+        override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
+            if (request.url.host == WebViewAssetLoader.DEFAULT_DOMAIN) {
+                return assetLoader.shouldInterceptRequest(request.url) ?: notFound()
+            }
+            return notFound() // nothing outside the bundled app is ever loaded
+        }
+
+        override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
+            request.url.host != WebViewAssetLoader.DEFAULT_DOMAIN
+
+        override fun onPageFinished(view: WebView, url: String) {
+            bridgeReady = true
+            pushInsets()
+        }
+
+        // If the system kills the page's renderer (low memory, crash), rebuild the screen
+        // instead of taking the whole app down. The ledger is safe in local storage.
+        override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+            if (view != web) return false
+            webGone = true
+            (view.parent as? FrameLayout)?.removeView(view)
+            view.destroy()
+            recreate()
+            return true
+        }
+
+        private fun notFound() = WebResourceResponse("text/plain", "utf-8", 404, "Not found", emptyMap(), ByteArrayInputStream(ByteArray(0)))
+    }
+
+    companion object {
+        private const val START_URL = "https://${WebViewAssetLoader.DEFAULT_DOMAIN}/assets/www/index.html"
+        private const val NIGHT = 0xFF0E181C.toInt()
+        private const val MAX_IMPORT = 8 * 1024 * 1024
+    }
+}

@@ -1,1 +1,30 @@
+# Tooling output
 .playwright-mcp/
+node_modules/
+__pycache__/
+*.pyc
+.DS_Store
+
+# Android build output and machine-local settings
+android/.gradle/
+android/.kotlin/
+android/build/
+android/app/build/
+android/local.properties
+android/captures/
+*.iml
+.idea/
+
+# Signing material never goes in the repo
+android/keystore.properties
+*.jks
+*.keystore
+*.p12
+*.pem
+
+# Release artifacts are attached to releases, not committed
+*.apk
+*.aab
+
+# Plugin caches
+.impeccable/

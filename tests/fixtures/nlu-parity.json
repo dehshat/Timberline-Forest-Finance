@@ -1,0 +1,194 @@
+[
+ {
+  "text": "how much did i blow on food this week",
+  "norm": "how much did i blow on food this week",
+  "intent": "spend",
+  "p": 0.972438
+ },
+ {
+  "text": "spending today",
+  "norm": "spending today",
+  "intent": "spend",
+  "p": 0.806912
+ },
+ {
+  "text": "can i buy a pizza tonight",
+  "norm": "can i buy a pizza tonight",
+  "intent": "safe_today",
+  "p": 0.988335
+ },
+ {
+  "text": "what is my limit for today",
+  "norm": "what is my limit for today",
+  "intent": "safe_today",
+  "p": 0.997755
+ },
+ {
+  "text": "how much is remaining in december",
+  "norm": "how much is remaining in december",
+  "intent": "budget_left",
+  "p": 0.833927
+ },
+ {
+  "text": "will i go over budget",
+  "norm": "will i go over budget",
+  "intent": "on_track",
+  "p": 0.381764
+ },
+ {
+  "text": "which category did i spend most on",
+  "norm": "which category did i spend most on",
+  "intent": "top_category",
+  "p": 0.999826
+ },
+ {
+  "text": "show me what i logged",
+  "norm": "show me what i logged",
+  "intent": "recent_entries",
+  "p": 0.998544
+ },
+ {
+  "text": "compared to last month how am i",
+  "norm": "compared to last month how am i",
+  "intent": "compare_periods",
+  "p": 0.923049
+ },
+ {
+  "text": "total saved",
+  "norm": "total saved",
+  "intent": "savings_total",
+  "p": 0.986637
+ },
+ {
+  "text": "when will i be done saving",
+  "norm": "when will i be done saving",
+  "intent": "goal_eta",
+  "p": 0.971109
+ },
+ {
+  "text": "how can i spend less on food",
+  "norm": "how can i spend less on food",
+  "intent": "save_tip",
+  "p": 0.987189
+ },
+ {
+  "text": "paid 1200 rent share",
+  "norm": "paid 0 rent share",
+  "intent": "log_expense",
+  "p": 0.781759
+ },
+ {
+  "text": "2k on shoes",
+  "norm": "0 k on shoes",
+  "intent": "log_expense",
+  "p": 0.97821
+ },
+ {
+  "text": "1000 sip done",
+  "norm": "0 sip done",
+  "intent": "log_saving",
+  "p": 0.903807
+ },
+ {
+  "text": "how many days have i been under budget",
+  "norm": "how many days have i been under budget",
+  "intent": "streak",
+  "p": 0.968452
+ },
+ {
+  "text": "number of trees",
+  "norm": "number of trees",
+  "intent": "forest_level",
+  "p": 0.417548
+ },
+ {
+  "text": "why is the valley smoky",
+  "norm": "why is the valley smoky",
+  "intent": "health",
+  "p": 0.87742
+ },
+ {
+  "text": "how do i get the snow leopard",
+  "norm": "how do i get the snow leopard",
+  "intent": "species_status",
+  "p": 0.987731
+ },
+ {
+  "text": "which animals are missing",
+  "norm": "which animals are missing",
+  "intent": "species_list",
+  "p": 0.998465
+ },
+ {
+  "text": "what are today's directives",
+  "norm": "what are today s directives",
+  "intent": "directives",
+  "p": 0.999399
+ },
+ {
+  "text": "did i buy stuff on impulse",
+  "norm": "did i buy stuff on impulse",
+  "intent": "impulse",
+  "p": 0.983829
+ },
+ {
+  "text": "how are you doing up there",
+  "norm": "how are you doing up there",
+  "intent": "how_are_you",
+  "p": 0.999218
+ },
+ {
+  "text": "is my data private",
+  "norm": "is my data private",
+  "intent": "about_privacy",
+  "p": 0.999786
+ },
+ {
+  "text": "can you remind me tonight",
+  "norm": "can you remind me tonight",
+  "intent": "reminder",
+  "p": 0.96528
+ },
+ {
+  "text": "tell me something funny",
+  "norm": "tell me something funny",
+  "intent": "out_of_scope",
+  "p": 0.649492
+ },
+ {
+  "text": "what stocks should i buy",
+  "norm": "what stocks should i buy",
+  "intent": "out_of_scope",
+  "p": 0.963738
+ },
+ {
+  "text": "bhalu kab aayega",
+  "norm": "bhalu kab aayega",
+  "intent": "species_status",
+  "p": 0.983387
+ },
+ {
+  "text": "240 coffee",
+  "norm": "0 coffee",
+  "intent": "log_expense",
+  "p": 0.969493
+ },
+ {
+  "text": "Where did the fox go?",
+  "norm": "where did the fox go",
+  "intent": "species_status",
+  "p": 0.804771
+ },
+ {
+  "text": "Kitna kharcha hua aaj",
+  "norm": "kitna kharcha hua aaj",
+  "intent": "spend",
+  "p": 0.978286
+ },
+ {
+  "text": "na\u00efve caf\u00e9 \u20b91,250.50",
+  "norm": "naive cafe cur 0",
+  "intent": "log_expense",
+  "p": 0.49451
+ }
+]
