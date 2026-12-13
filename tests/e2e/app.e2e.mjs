@@ -149,6 +149,8 @@ test('demo valley opens with a daily report titled for the time of day', async (
   assert.match(await page.textContent('.sheet h2'), /^(Morning|Afternoon|Evening|Night) report$/);
   await page.click('#repGo');
   await page.waitForFunction(() => document.querySelector('#lvChip')?.textContent.trim().length > 0);
+  const panel = await page.textContent('#forestPanel');
+  assert.match(panel, /Weather flags go up at 50%/);
   assert.deepEqual(errors, []);
   await ctx.close();
 });

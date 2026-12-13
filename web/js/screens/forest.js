@@ -119,7 +119,7 @@ function panelHTML(S, M) {
   <div class="bh"><h3>${esc(S.goal.name)}</h3><span class="aside">${pct(M.reservePct)}</span></div>
   <div class="big mono">${fmt(M.reserve)} <small>of ${fmt(S.goal.target)}</small></div>
   <div class="trail" aria-hidden="true"><div class="ln"><i style="width:${(rp * 100).toFixed(1)}%"></i></div>${marks}<span class="me" style="left:${(rp * 100).toFixed(1)}%"></span></div>
-  <div class="row small" style="margin-top:8px"><span>${nextMs ? `${esc(nextMs.name)} goes up at ${pct(nextMs.at)}` : 'Summit reached. Clear nights bring aurora.'}</span><button class="btn sm gh" data-act="save">${ICON.Savings}Add savings</button></div>
+  <div class="row small" style="margin-top:8px"><span>${nextMs ? `${esc(nextMs.name)} ${/s$/.test(nextMs.name) ? 'go' : 'goes'} up at ${pct(nextMs.at)}` : 'Summit reached. Clear nights bring aurora.'}</span><button class="btn sm gh" data-act="save">${ICON.Savings}Add savings</button></div>
 </div>`;
 
   const frac = M.monthBudget > 0 ? M.monthSpent / M.monthBudget : 0;
