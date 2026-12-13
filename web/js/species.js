@@ -55,8 +55,8 @@ export const SPECIES = [
   {
     id: 'redpanda', name: 'Red panda', latin: 'Ailurus fulgens', zone: 'ridge', home: { x: 512, y: 446, s: 0.56 },
     rule: 'No impulse buys for 7 days',
-    test: m => m.history >= 3 && m.impulse7 === 0,
-    prog: m => [Math.min(m.daysSinceImpulse, 7) / 7, m.impulse7 ? `${Math.min(m.daysSinceImpulse, 7)} of 7 days clear` : 'No impulse buys this week'],
+    test: m => m.history >= 7 && m.impulse7 === 0,
+    prog: m => [Math.min(m.daysSinceImpulse, 7) / 7, `${Math.min(m.daysSinceImpulse, 7)} of 7 days clear`],
     arrive: 'Red panda in the low branches by the ridge trail. A week with no impulse buys.',
     gone: 'Climbed out of sight after a big shopping day.',
     note: 'Shy and particular. An impulse buy is any shopping or fun entry over one and a half days of your line.',

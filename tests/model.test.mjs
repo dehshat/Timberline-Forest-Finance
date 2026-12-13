@@ -30,3 +30,12 @@ test('health and levels stay in range', () => {
     prev = n;
   }
 });
+
+test('the red panda waits for a full week with no impulse buys', async () => {
+  const { SPX } = await import('../web/js/species.js');
+  const p = SPX.redpanda, fresh = days => ({ history: days, impulse7: 0, daysSinceImpulse: days });
+  assert.equal(p.test(fresh(3)), false, 'three quiet days are not a week');
+  assert.equal(p.test(fresh(7)), true);
+  assert.equal(p.test({ history: 30, impulse7: 1, daysSinceImpulse: 2 }), false);
+  assert.deepEqual(p.prog(fresh(3)), [3 / 7, '3 of 7 days clear']);
+});
