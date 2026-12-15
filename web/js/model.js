@@ -3,6 +3,7 @@
 import { DAY, clamp, sod, addDays, isLate, hourOf } from './util.js';
 import { LEVELS, MILESTONES, WANTS, EXPENSE_CATS } from './catalog.js';
 import { SPECIES } from './species.js';
+import { careBonus, stage } from './companion.js';
 import { treeUnitFor } from './state.js';
 
 export const healthWord = h => h >= 80 ? 'Clear skies' : h >= 60 ? 'Fair' : h >= 40 ? 'Light haze' : h >= 20 ? 'Heavy haze' : 'Smoke on the ridge';
@@ -50,15 +51,33 @@ export function computeModel(S, now) {
   const plantings = [];
   for (const d of days) if (tracked(d) && held(d)) plantings.push({ ts: addDays(d, 1), kind: 'day', day: d });
   const unit = S.treeUnit || treeUnitFor(S.goal.target, S.budget);
+  // A deposit or directive earns seeds immediately. A single nursery slot opens
+  // each calendar day, independently of the overnight tree for holding the line.
+  // Schedule from the day earned, so missed days cannot be banked in advance.
+  const grants = [];
   let cum = 0, made = 0;
   for (const t of sv) {
     cum += t.amount;
     const k = Math.floor(cum / unit + 1e-9);
-    while (made < k) { plantings.push({ ts: t.ts, kind: 'save' }); made++; }
+    if (k > made) grants.push({ ts: t.ts, kind: 'save', count: k - made });
+    made = k;
   }
-  for (const c of S.claims) for (let i = 0; i < 3; i++) plantings.push({ ts: c.ts + i, kind: 'claim' });
+  for (const c of S.claims) grants.push({ ts: c.ts, kind: 'claim', count: 3 });
+  let freeDay = 0, queued = 0, olderTrees = 0;
+  for (const g of grants.sort((a, b) => a.ts - b.ts)) {
+    const gradual = S.nurseryStart != null && g.ts >= S.nurseryStart;
+    for (let i = 0; i < g.count; i++) {
+      const ts = gradual ? Math.max(g.ts, freeDay) : g.ts;
+      if (ts > now) { queued += g.count - i; break; }
+      // Preserve mature legacy counts beyond the 200 drawable slots without
+      // allocating millions of entries for a large imported deposit.
+      if (!gradual && plantings.length >= 200) { olderTrees += g.count - i; break; }
+      plantings.push({ ts, kind: g.kind });
+      if (gradual) freeDay = addDays(sod(ts), 1);
+    }
+  }
   plantings.sort((a, b) => a.ts - b.ts);
-  const trees = plantings.length;
+  const trees = plantings.length + olderTrees;
   const level = levelFor(trees);
   const nextLevel = LEVELS.find(L => L.at > trees) || null;
   const treesToSave = unit - (cum - made * unit); // savings still needed for the next tree
@@ -132,7 +151,22 @@ export function computeModel(S, now) {
   const health = Math.round(clamp(raw, 0, 100));
   const haze = clamp((70 - health) / 60);
 
+  // Trail checkpoints come from the ledger, never from opening the app repeatedly.
+  const savingDays = new Set(sv.map(t => sod(t.ts)));
+  const savingDays7 = [...savingDays].filter(d => d >= w7).length;
+  const over7 = last7days.filter(d => tracked(d) && !held(d)).length;
+  const goalSteps = [0.05, 0.1, 0.25, 0.5, 0.75, 1].filter(p => S.reserveBase < S.goal.target * p);
+  const reached = goalSteps.filter(p => reservePct >= p).length;
+  const first = Math.min(ex[0]?.ts ?? Infinity, sv[0]?.ts ?? Infinity);
+  const firstDay = Number.isFinite(first) ? sod(first) : Infinity;
+  const clean = days.filter(d => d >= firstDay && tracked(d) && held(d)).length;
+  const chapters = Number(isFinite(first)) + savingDays.size + clean + S.claims.length + reached;
+  const solo = !!S.trail && !S.demo && !S.trail.count && !chapters && S.trail.road.at === null;
   const m = {
+    cleanDays: clean, hasEntry: Number.isFinite(first),
+    careBonus: careBonus(S.trail?.friend, t0), guardian: !!S.trail && stage(S.trail) >= 4,
+    chapters, solo, queued, over7, savingDays7, savedToday: savingDays.has(t0),
+    nextGoal: goalSteps[reached],
     now, t0, base, line: todayAllow, spentOn, held, tracked, allowOn: d => allow.get(d) ?? base,
     trees, plantings, level, nextLevel, treeUnit: unit, treesToSave,
     streak, history, under7, zeroDays7, loggedDays4,
@@ -141,7 +175,7 @@ export function computeModel(S, now) {
     monthSpent, monthBudget, mStart, dim, dom, daysLeft, firstDom, pace, spentToday, todayAllow, safe,
     health, haze, owlCap: 3 * base, month: mo, status: {}, residents: [],
   };
-  for (const sp of SPECIES) m.status[sp.id] = sp.test(m) && health >= 25 ? 'res' : S.seen[sp.id] ? 'gone' : 'locked';
+  for (const sp of SPECIES) m.status[sp.id] = !solo && sp.test(m) && health >= 25 ? 'res' : S.seen[sp.id] ? 'gone' : 'locked';
   m.residents = SPECIES.filter(sp => m.status[sp.id] === 'res').map(sp => sp.id);
   return m;
 }

@@ -7,4 +7,9 @@
     <string name="reminder_body">Light\'s going on the ridge. Log today\'s spending before you turn in.</string>
     <string name="notifications_off">Notifications are off for Timberline, so the check-in can\'t show. You can turn them on in system settings.</string>
     <string name="share_failed">Couldn\'t share the postcard.</string>
+    <string name="locked">Your forest is locked</string>
+    <string name="unlock">Unlock Timberline</string>
+    <string name="disable_lock">Turn off Timberline lock</string>
+    <string name="need_lock">Set a screen lock in Android settings first.</string>
+    <string name="lock_failed">Could not save your lock settings.</string>
 </resources>

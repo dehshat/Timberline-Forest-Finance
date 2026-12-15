@@ -1,5 +1,8 @@
 // The valley map: parallax layers, live palette, tree growth, residents and encounters.
 
+import { friendArt } from './road-faces.js';
+import { stage, look } from './companion.js';
+import { partner, hiker, figure } from './trail-art.js';
 import { clamp, mix, desat, hourOf } from './util.js';
 import { PALETTES, PAL_KEYS, SKY_KEYS, LEVELS, MILESTONES, COVERS, MAP_W, MAP_H, ZONES, TOWER_X } from './catalog.js';
 import { SPECIES, ART } from './species.js';
@@ -50,6 +53,11 @@ export function createMap(root, handlers = {}) {
 <div class="smoke"></div>`;
   const $ = s => root.querySelector(s);
   const scroller = $('.scroller'), track = $('.track'), svg = $('.main'), far = $('.layer.far'), mid = $('.layer.mid');
+  const party = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+  party.setAttribute('class', 'trailParty');
+  party.setAttribute('role', 'button');
+  svg.appendChild(party);
+  let previousForest, previousTrail;
   const slotEls = [...svg.querySelectorAll('.slot')];
   const byOrder = new Map(slotEls.map(el => [+el.dataset.o, el]));
   const slotData = new Map(treeSlots().map(s => [s.o, s]));
@@ -92,6 +100,8 @@ export function createMap(root, handlers = {}) {
   addEventListener('pointerup', () => { drag = null; setTimeout(() => scroller.classList.remove('dragging'), 0); });
   scroller.addEventListener('click', e => {
     if (dragged) { dragged = false; e.stopPropagation(); return; }
+    if (e.target.closest('.trailFriend')) { handlers.onCompanion?.(); return; }
+    if (party.contains(e.target)) { handlers.onTrail?.(); return; }
     const an = e.target.closest('.animal');
     if (an && an.classList.contains('on')) { handlers.onAnimal?.(an.dataset.sp); return; }
     const cv = e.target.closest('.cover');
@@ -100,6 +110,7 @@ export function createMap(root, handlers = {}) {
   scroller.addEventListener('keydown', e => {
     // Animals and the hiding spot are SVG groups with role="button", so Enter and Space need wiring by hand.
     if (e.key === 'Enter' || e.key === ' ') {
+      if (e.target === party) { e.preventDefault(); handlers.onTrail?.(); return; }
       const an = e.target.closest?.('.animal.on'), cv = e.target.closest?.('.cover.rustle');
       if (an) { e.preventDefault(); handlers.onAnimal?.(an.dataset.sp); return; }
       if (cv) { e.preventDefault(); handlers.onCover?.(cv.dataset.cover); return; }
@@ -152,6 +163,29 @@ export function createMap(root, handlers = {}) {
     planted = n;
     svg.querySelector('.snags').style.opacity = (1 - clamp(m.trees / 60)).toFixed(2);
 
+    root.classList.toggle('solo', m.solo);
+    const t = S.trail;
+    party.setAttribute('tabindex', t ? '0' : '-1');
+    party.setAttribute('aria-hidden', String(!t));
+    party.setAttribute('aria-label', 'Open Echo Trail');
+    if (previousForest !== S || previousTrail !== t) {
+      previousTrail = t;
+      previousForest = S;
+      measure();
+      scrollToX(t ? TOWER_X : 200, false);
+    }
+    if (t) {
+      const sprite = (x, y, size, art, animate = false) => `<g transform="translate(${x} ${y})">
+        <ellipse rx="${size * 0.38}" ry="4" fill="#0c161d" opacity=".5"/>
+        <g transform="scale(${size / 96}) translate(-48 -90)"><g class="${animate ? 'trailFriend' : ''}">${art}</g></g></g>`;
+      const visitor = t.guests[t.camp] || t.pages[0];
+      party.innerHTML = `<rect x="535" y="390" width="148" height="80" fill="transparent"/>
+        <circle cx="589" cy="439" r="65" fill="url(#glowG)"/>
+        ${t.road.walker === null ? '' : sprite(513, 451, 52, friendArt(t.road.towns[t.road.walker].friend))}
+        ${sprite(565, 457, 76, hiker())}
+        ${sprite(610, 461, 54 + 3 * stage(t), partner(t.id, look(t)), true)}
+        ${visitor ? sprite(664, 449, visitor.animal ? 46 : 68, figure(visitor)) : ''}`;
+    } else party.innerHTML = '';
     // residents
     for (const sp of SPECIES) {
       const el = animalEls[sp.id], on = m.status[sp.id] === 'res';

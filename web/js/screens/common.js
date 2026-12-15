@@ -9,11 +9,11 @@ export function catIcon(c) {
 }
 
 // One ledger entry. `when` is 'time' inside a day group, or 'day' in mixed lists.
-export function txRow(t, fmt, now, when = 'time') {
+export function txRow(t, fmt, now, when = 'time', garden = '') {
   const meta = when === 'day' ? `${dayLabel(t.ts, now)}, ${hhmm(t.ts)}` : `${t.category}, ${hhmm(t.ts)}`;
   const tag = t.source === 'shared' ? '<span class="tag">shared</span>' : t.source === 'radio' ? '<span class="tag">radio</span>' : '';
   const sv = t.type === 'saving';
-  return `<button class="tx" data-tx="${esc(t.id)}">${catIcon(t.category)}<span><span class="n">${esc(t.note)}${tag}</span><span class="m">${esc(meta)}</span></span><span class="v mono${sv ? ' sv' : ''}">${sv ? '+' : ''}${fmt(t.amount)}</span></button>`;
+  return `<button class="tx" data-tx="${esc(t.id)}">${catIcon(t.category)}<span><span class="n">${esc(t.note)}${tag}</span><span class="m">${esc(meta)}${garden?' · '+esc(garden):''}</span></span><span class="v mono${sv ? ' sv' : ''}">${sv ? '+' : ''}${fmt(t.amount)}</span></button>`;
 }
 
 export const stamp = t => `CH-04 // ${hhmm(t)}`;

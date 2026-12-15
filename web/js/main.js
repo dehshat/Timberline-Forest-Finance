@@ -1,9 +1,10 @@
 // Boot, navigation and the visit loop: every open of the app brings something new into the valley.
 
 import { app, setState, commit, addEntry, removeEntry, claimDirective, freshDispatch, startForest, loadDemo, eraseAll, saveNow } from './app.js';
-import { load, markVisit } from './state.js';
+import { recovery, watchStorage } from './screens/privacy.js';
+import { readSnapshot, markVisit } from './state.js';
 import { $, $$, toast, initToast, closeTop, closeAll, sheetCount } from './ui.js';
-import { sod, plural } from './util.js';
+import { sod } from './util.js';
 import { ICON, COVERS, zoneAt } from './catalog.js';
 import { SPX } from './species.js';
 import { morningReport, runLine, COVER_NAMES } from './dispatch.js';
@@ -16,6 +17,16 @@ import { initGuide, renderGuide, setGuideTab } from './screens/guide.js';
 import * as sh from './sheets.js';
 import { openShare } from './share.js';
 import { showOnboarding, onboardingOpen } from './onboard.js';
+import { openGardens } from './screens/garden.js';
+import { openCabin, openWeek } from './screens/cabin.js';
+import { goFerry } from './screens/wishes.js';
+import { openExpress } from './screens/express.js';
+import { openDream } from './screens/dream.js';
+import { openSky } from './screens/sky.js';
+import { openRoad } from './screens/road.js';
+import { openCompanion } from './screens/companion.js';
+import { openTrail } from './screens/trail.js';
+import { play } from './sound.js';
 import { modelInfo } from './ai/engine.js';
 
 const TABS = ['forest', 'ledger', 'radio', 'guide'];
@@ -64,7 +75,7 @@ function render() {
 
 // New trees wait as stumps until the person is looking at the forest, then grow in.
 function syncTrees() {
-  const n = app.M.trees;
+  const n = Math.min(200, app.M.trees);
   if (shownTrees == null) shownTrees = Math.min(n, app.S.view.trees ?? n);
   if (n > shownTrees) {
     const orders = [];
@@ -100,6 +111,7 @@ async function flushMoments() {
 }
 
 /* ---------- the visit ---------- */
+const quietStart = S => S.view.guided && S.visitDays.length <= 7;
 function visit() {
   const S = app.S;
   if (!S || Date.now() - lastVisitRun < 3000) return;
@@ -111,7 +123,7 @@ function visit() {
   const M = app.M;
   if (S.view.reportDay !== t0) {
     S.view.reportDay = t0;
-    if (M.history > 0) {
+    if (M.history > 0 && !quietStart(S)) {
       const newTrees = Math.max(0, M.trees - (S.view.trees || 0));
       const arrivals = M.residents.filter(id => !S.residing.includes(id));
       const departures = S.residing.filter(id => !M.residents.includes(id));
@@ -120,13 +132,14 @@ function visit() {
     }
   }
   commit();
-  queueMoment('encounter', encounterOrPing, { forest: true });
+  if (!quietStart(S)) queueMoment('encounter', encounterOrPing, { forest: true });
   S.view.lastVisit = now;
   saveNow();
 }
 
 app.on('render', render);
 app.on('events', ev => {
+  if (app.unsaved || quietStart(app.S)) return;
   if (ev.levelUps.length) {
     const n = ev.levelUps[ev.levelUps.length - 1];
     queueMoment('level', () => new Promise(r => sh.openLevelUp(n, r)));
@@ -149,6 +162,7 @@ app.on('events', ev => {
 /* ---------- wildlife encounters ---------- */
 async function encounterOrPing() {
   const S = app.S, M = app.M, now = app.now();
+  if (M.solo) return;
   if (S.enc.active) { showClues(S.enc.active); showPing('Tracks are still fresh. Something is hiding in the valley.', now, undefined, 'tracks'); return; }
   const plan = planEncounter(S, M, now);
   if (plan) { await runEncounter(plan); return; }
@@ -199,6 +213,7 @@ function followTracks() {
 async function onCover(id) {
   const S = app.S, a = S.enc.active;
   if (!a || a.cover !== id) return;
+  play('meet', S.settings.sound);
   const res = findEncounter(S, app.now());
   setTrackChip(null);
   setZoneHint(null);
@@ -220,19 +235,26 @@ function clearEncounterUI() {
 
 /* ---------- actions ---------- */
 function logged(e, source) {
+  const previous = app.M.chapters;
   const t = addEntry(e, source);
+  if (app.unsaved) return;
   const S = app.S;
+  const ready = S.trail && app.M.chapters > previous && app.M.chapters > S.trail.count;
+  play(e.type === 'saving' ? 'save' : app.M.safe < 0 ? 'wary' : 'log', S.settings.sound);
   if (S.settings.haptics) native.haptic(e.type === 'saving' ? 'success' : 'light');
-  toast(e.type === 'saving' ? `Added ${app.fmt(t.amount)} to ${S.goal.name}.` : `Logged ${app.fmt(t.amount)} for ${t.note}.`, 'Undo', () => removeEntry(t.id));
+  toast(e.type === 'saving' ? `Added ${app.fmt(t.amount)} to ${S.goal.name}.` : `Logged ${app.fmt(t.amount)} for ${t.note}.`, 'Undo', () => { hidePing(); removeEntry(t.id); });
   const d = S.dispatches[0];
-  if (tab === 'forest' && d) showPing(d.text, d.t);
+  if (S.view.guided) return;
+  if (tab === 'forest' && ready) showPing('New chapter on Echo Trail. Tap to meet your visitor.', app.now(), 7500, 'trail');
+  else if (tab === 'forest' && d) showPing(d.text, d.t);
 }
 
 function claim(id) {
   const r = claimDirective(id);
   if (!r) return;
   if (app.S.settings.haptics) native.haptic('success');
-  toast(`${plural(r.trees, 'sapling')} went in along the trail.`);
+  play('save', app.S.settings.sound);
+  toast('Three seeds earned. A new chapter is ready.', 'Read', trail);
 }
 
 function resetTo(fn) {
@@ -263,44 +285,65 @@ function begin() {
     onStart: opts => resetTo(() => {
       startForest(opts);
       go('forest');
-      const d = app.S.dispatches[0];
-      if (d) setTimeout(() => showPing(d.text, d.t, 9000), 700);
     }),
     onDemo: () => startDemo('demo'),
   });
 }
 
 /* ---------- boot ---------- */
+function gardens() { hidePing(); openGardens(sh.openLog); }
+function express() { hidePing(); openExpress(() => sh.openLog({cat:'Savings'})); }
+function goalPlan() { hidePing(); openExpress(() => sh.openLog({cat:'Savings'}), 'plan'); }
+function dream() { hidePing(); openDream(); }
+function sky(id) { hidePing(); openSky({log: () => sh.openLog(), camp: companion}, id); }
+function road() { hidePing(); openRoad({ log: () => sh.openLog(), trail }); }
+function companion() { hidePing(); openCompanion(); }
+function trail() { hidePing(); openTrail(o => sh.openLog(o)); }
+
 function boot() {
   initToast();
+  watchStorage();
   buildTabbar();
   initForest({
+    gardens, trail, companion, road, sky, dream, express, goalPlan,
     species: id => sh.openSpecies(id), cover: onCover, settings: () => sh.openSettings(), levels: () => sh.openLevels(), health: () => sh.openHealth(),
-    tab: go, claim, entry: id => sh.openEntry(id), log: o => sh.openLog(o), own: () => begin(), scroll: updateTrackChip, track: followTracks,
+    tab: go, claim, entry: id => sh.openEntry(id), log: o => sh.openLog(o), own: () => resetTo(()=>{
+      if (app.previous) {
+        setState(app.previous);
+        app.previous=null;
+        go('forest');
+        visit();
+      } else begin();
+    }), scroll: updateTrackChip, track: followTracks,
   });
-  initLedger({ entry: id => sh.openEntry(id), log: () => sh.openLog() });
+  initLedger({ gardens, entry: id => sh.openEntry(id), log: () => sh.openLog() });
   initRadio({
+    ferry: goFerry, cabin: openCabin, weekLetter: openWeek,
+    gardens, trail, companion, road, sky, dream, express, goalPlan,
     tab: go, entry: id => sh.openEntry(id), log: o => sh.openLog(o), species: id => sh.openSpecies(id), aiInfo: () => sh.openAiInfo(modelInfo()),
     settings: () => sh.openSettings(), levels: () => sh.openLevels(), health: () => sh.openHealth(), journal: () => { setGuideTab('journal'); go('guide'); },
     track: followTracks,
     share: () => { go('forest'); setTimeout(() => openShare(getMap()), 300); },
     saveSheet: () => sh.openLog({ cat: 'Savings' }), logged,
   });
-  initGuide({ species: id => sh.openSpecies(id), patch: id => sh.openPatch(id), share: () => openShare(getMap()) });
+  initGuide({ sky, species: id => sh.openSpecies(id), patch: id => sh.openPatch(id), share: () => openShare(getMap()) });
   sh.initSheets({
     logged,
-    replaceState: s => resetTo(() => { setState(s); commit({ silent: true }); go('forest'); }),
     demo: startDemo,
     skipDay: () => { app.S.dayOffset = (app.S.dayOffset || 0) + 1; saveNow(); lastVisitRun = 0; clearEncounterUI(); go('forest'); visit(); },
-    erase: () => resetTo(() => { eraseAll(); go('forest'); begin(); }),
+    erase: () => {
+      if (app.S.demo || !eraseAll()) return toast('Could not erase the ledger.');
+      native.setReminder(false,'20:30','','');
+      location.reload();
+    },
     showOnMap,
     journal: () => { setGuideTab('journal'); go('guide'); },
     ask: q => { go('radio'); radioSend(q); },
   });
 
   native.onBack(() => {
-    if (onboardingOpen()) return false;
     if (closeTop()) return true;
+    if (onboardingOpen()) return false;
     if (tab !== 'forest') { go('forest'); return true; }
     return false;
   });
@@ -314,9 +357,10 @@ function boot() {
   ['pointerdown', 'keydown'].forEach(ev => addEventListener(ev, () => { lastInput = Date.now(); }, { passive: true }));
   setInterval(tick, 60e3);
 
-  const S = load();
+  const {state:S,error} = readSnapshot();
   const first = (location.hash || '').slice(1);
   setTimeout(native.ready, 0); // the DOM is built by then; Android draws as soon as it hears this
+  if (error) return recovery();
   if (!S) { go('forest'); begin(); return; }
   setState(S);
   go(TABS.includes(first) ? first : 'forest');
@@ -328,6 +372,7 @@ function boot() {
 function resumed() {
   if (!app.S) return;
   if (hiddenAt && Date.now() - hiddenAt > 10 * 60e3) visit();
+  else if (sod(app.now()) !== lastDay) { lastVisitRun = 0; visit(); }
   else { render(); flushMoments(); }
   hiddenAt = 0;
   const shared = native.consumeSharedText();
@@ -349,7 +394,7 @@ function tick() {
   if (sod(now) !== lastDay) { lastDay = sod(now); lastVisitRun = 0; visit(); return; }
   if (tab === 'forest' && !sheetCount()) renderForest();
   // Now and then, while the valley is open and idle, an animal makes a run for it.
-  if (tab === 'forest' && !sheetCount() && !moments.length && !S.enc.active && Date.now() - lastInput > 12e3 && Math.random() < 0.5) {
+  if (!quietStart(app.S) && tab === 'forest' && !sheetCount() && !moments.length && !S.enc.active && Date.now() - lastInput > 12e3 && Math.random() < 0.5) {
     const plan = planEncounter(S, app.M, now);
     if (plan) queueMoment('encounter', () => runEncounter(plan), { forest: true });
   }

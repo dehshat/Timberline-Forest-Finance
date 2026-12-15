@@ -1,5 +1,6 @@
 // The field guide: species, the sighting journal and ranger patches.
 
+import { collection } from './sky.js';
 import { app } from '../app.js';
 import { $, bar } from '../ui.js';
 import { esc, dstr, hhmm, plural, clamp } from '../util.js';
@@ -17,6 +18,9 @@ export function initGuide(handlers) {
   $('#guide').addEventListener('click', e => {
     const t = e.target.closest('[data-gt]');
     if (t) { tab = t.dataset.gt; renderGuide(); return; }
+    const keeper = e.target.closest('[data-keeper]');
+    if (keeper) return H.sky?.(Number(keeper.dataset.keeper));
+    if (e.target.closest('[data-sky-play]')) return H.sky?.();
     const sp = e.target.closest('[data-sp]');
     if (sp) { H.species?.(sp.dataset.sp); return; }
     const p = e.target.closest('[data-patch]');
@@ -31,9 +35,10 @@ export function renderGuide() {
   if (!S || !M) return;
   const residents = M.residents.length;
   const earned = PATCHES.filter(p => S.patches[p.id]).length;
-  const tabs = [['species', 'Species'], ['journal', 'Journal'], ['patches', 'Patches']];
+  const tabs = [['species', 'Species'], ['journal', 'Journal'], ['patches', 'Patches'], ['sky', 'Sky']];
   let body = '';
-  if (tab === 'species') {
+  if (tab === 'sky') body = collection(S.trail);
+  else if (tab === 'species') {
     body = `<div class="grid">${SPECIES.map(sp => {
       const st = M.status[sp.id], [p, label] = sp.prog(M);
       return `<button class="sp ${st}" data-sp="${sp.id}"><span class="art">${artSVG(sp.id)}</span><h3>${esc(st === 'locked' ? 'Unknown tracks' : sp.name)}</h3><span class="lt">${esc(st === 'locked' ? zoneName(sp.zone) : sp.latin)}</span>

@@ -1,5 +1,8 @@
 // The ledger tab: month summary, category breakdown and every entry, grouped by day.
 
+import { gardenButton } from './garden.js';
+import { pocketById } from '../garden.js';
+import { openWeek } from './cabin.js';
 import { app } from '../app.js';
 import { $, $$ } from '../ui.js';
 import { esc, sod, dayLabel, MONL, plural } from '../util.js';
@@ -11,8 +14,10 @@ let H = {}, win = 7, filter = 'all', limit = 60;
 export function initLedger(handlers) {
   H = handlers;
   $('#ledger').addEventListener('click', e => {
+    if(e.target.closest('[data-act="gardens"]')) return H.gardens?.();
     const tx = e.target.closest('[data-tx]');
     if (tx) { H.entry?.(tx.dataset.tx); return; }
+    if (e.target.closest('[data-week-letter]')) return openWeek();
     const w = e.target.closest('[data-w]');
     if (w) { win = +w.dataset.w; renderLedger(); return; }
     const f = e.target.closest('[data-f]');
@@ -47,7 +52,7 @@ export function renderLedger() {
       day = d; rows = '';
       dayTotal = S.txns.filter(x => x.type === 'expense' && sod(x.ts) === d).reduce((s, x) => s + x.amount, 0);
     }
-    rows += txRow(t, fmt, now, 'time');
+    rows += txRow(t, fmt, now, 'time', pocketById(S,t.pocket)?.name);
   }
   flush();
 
@@ -58,6 +63,8 @@ export function renderLedger() {
   <div><b${left < 0 ? ' style="color:var(--ember)"' : ''}>${fmt(Math.abs(left))}</b><span>${left < 0 ? 'Over budget' : 'Left in budget'}</span></div>
   <div><b style="color:var(--sage)">${fmt(savedMonth)}</b><span>Saved this month</span></div>
 </div>
+${gardenButton(S,M)}
+${S.trail && S.txns.length?'<button data-week-letter class="cbLedger">Read your weekly letter <span>7 days ›</span></button>':''}
 <div class="blk">
   <div class="bh"><h3>Where it went</h3><div class="seg" role="group" aria-label="Window"><button data-w="7" class="${win === 7 ? 'on' : ''}" aria-pressed="${win === 7}">7 days</button><button data-w="30" class="${win === 30 ? 'on' : ''}" aria-pressed="${win === 30}">30 days</button></div></div>
   <div style="margin-top:10px">${catBars(Object.fromEntries(EXPENSE_CATS.map(c => [c, cats[c] || 0])), total, fmt)}</div>

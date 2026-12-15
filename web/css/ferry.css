@@ -1,0 +1,43 @@
+.ferryBtn{background:radial-gradient(ellipse at 14% 20%,#52629c,transparent 68%),linear-gradient(120deg,#263952,#192d4a);border-color:#637699}
+[data-open-ferry]{margin-top:12px}
+.ferrySheet .sheet{background:linear-gradient(160deg,#293560,#122135 64%,#102630)}
+.ferrySheet .sc{overflow-wrap:anywhere}
+.ferrySheet h2{font-size:25px;margin:6px 0 10px}
+.ferrySheet .btn{margin-top:10px}
+.ferryLake{display:block;width:100%}
+.ferrySheet .trailLabel{display:block;margin:17px 0 7px}
+.ferrySheet .sd{margin-bottom:13px}
+.ferrySheet .sc>.trailLabel:first-child{margin-top:22px}
+.ferryStory,.ferryNote p,.ferryGoal p{font-size:16px;line-height:1.43;color:#e1e6ef;margin:8px 0 12px}
+.jetty,.ferryLinks,.ferryGoal>div:first-child{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.jetty{border-bottom:1px solid #425064;margin-bottom:14px;min-height:54px}
+.jetty b{font-size:14px;color:#b8def7}
+.jetty button,.ferryLinks button,.ferryGoal button{display:flex;align-items:center;min-height:44px;color:#ffda8a;font-size:15px;gap:6px;font-weight:600}
+.ferryLinks{margin-top:10px}.ferryLinks button{color:#b6dcef}
+.jetty button svg,.ferryGoal button svg{height:17px;width:17px}
+.ferrySheet .fine{margin:10px 0;line-height:1.5;color:#bfcdde}
+.ferryNote,.ferryGoal{padding:14px;background:#22374d;border:1px solid #445872;border-radius:16px;margin:12px 0}
+.ferryGoal{padding-top:5px}
+.ferryNote b,.ferryGoal strong{color:#a3f6cf}
+.ferryNote small,.ferryGoal small{font-size:14px;line-height:1.4;color:#c0d7ea;display:block}
+.ferryGoal button{flex:none;font-size:14px}
+.ferryGoal .bar{background:#121f33;margin:4px 0 11px}
+.ferryReplies{display:grid;gap:9px;margin-top:14px}
+.ferryReplies button{display:flex;justify-content:space-between;align-items:center;gap:6px;border-radius:14px;padding:13px;background:#2f435c;border:1px solid #587080;font-weight:600;text-align:left;color:#fff1cd;min-height:50px}
+.ferryReplies button svg{height:18px;width:18px;flex:none}
+.lampGrid{display:grid;grid-template-columns:repeat(3,1fr);margin:15px auto 5px;gap:9px;max-width:300px}
+.lampGrid button{border-radius:23%;background:#14273f;border:1px solid #405a75;aspect-ratio:1;display:grid;place-items:center}
+.lampGrid button[aria-pressed=true]{background:radial-gradient(ellipse at center,#9b6138,#422f41 74%);border-color:#db9660}
+.lampGrid button.litHint{outline:3px dashed #90ffcf;outline-offset:1px}
+.lampGrid button svg{width:92%}
+.islandGrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:8px}
+.islandGrid>*{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:107px;padding:9px 4px;border:1px dashed #4d637f;border-radius:15px;color:#b6c8da;gap:3px}
+.islandGrid div svg{width:23px;height:23px;margin-bottom:5px}
+.islandGrid button{background:linear-gradient(155deg,#554374,#233e57);color:#ffe8ab;border:1px solid #907899}
+.islandGrid button small{color:#d2e7ff}
+.islandGrid button svg{max-width:79px}
+@media(prefers-reduced-motion:no-preference){
+ .ferryBob{animation:gentleSwell 2.7s infinite ease-in-out alternate;transform-origin:50% 70%}
+ .lampGrid button:active{transform:scale(.94)}
+}
+@keyframes gentleSwell{from{transform:rotate(-1deg) translateY(2px)}to{transform:rotate(1deg) translateY(-3px)}}

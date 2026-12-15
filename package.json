@@ -1,6 +1,6 @@
 {
   "name": "timberline",
-  "version": "1.0.0",
+  "version": "2.5.0",
   "private": true,
   "description": "Offline-first expense and savings tracker where spending restraint grows an alpine forest.",
   "license": "UNLICENSED",

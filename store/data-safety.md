@@ -1,6 +1,6 @@
 # Play Console answers: App content
 
-Answers for the forms under Policy and programs > App content. They match the 1.0.0 build: package io.github.dehshat.timberline, no INTERNET permission, permissions POST_NOTIFICATIONS and RECEIVE_BOOT_COMPLETED only.
+Answers for the forms under Policy and programs > App content. The 2.5.0 release uses package io.github.dehshat.timberline. It omits INTERNET and declares POST_NOTIFICATIONS, RECEIVE_BOOT_COMPLETED and USE_BIOMETRIC. AndroidX also defines a signature-protected internal receiver permission. App lock is optional. Android performs authentication and the app receives no biometric data.
 
 ## Data safety
 

@@ -36,6 +36,8 @@ import java.util.concurrent.Executors
  */
 class MainActivity : ComponentActivity() {
 
+    internal lateinit var privacy: PrivacyGate
+    internal val ledger by lazy { LedgerStore(this) }
     private lateinit var web: WebView
     private var webGone = false
     private val io = Executors.newSingleThreadExecutor()
@@ -84,6 +86,7 @@ class MainActivity : ComponentActivity() {
 
         WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG)
         web = WebView(this).apply {
+            isSaveEnabled = false
             setBackgroundColor(NIGHT)
             isVerticalScrollBarEnabled = false
             overScrollMode = View.OVER_SCROLL_NEVER
@@ -106,10 +109,12 @@ class MainActivity : ComponentActivity() {
         }
 
         val root = FrameLayout(this).apply {
+            isSaveEnabled = false
             setBackgroundColor(NIGHT)
             addView(web, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         }
         setContentView(root)
+        privacy = PrivacyGate(this, root, web) { web.loadUrl(START_URL) }
 
         // Edge to edge: the page draws under the system bars and gets their sizes as CSS variables.
         ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
@@ -127,7 +132,7 @@ class MainActivity : ComponentActivity() {
         // Keep the launch screen up until the valley has drawn, so there is no blank frame.
         root.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
             override fun onPreDraw(): Boolean {
-                val go = firstPaint || SystemClock.uptimeMillis() - startedAt > 2500
+                val go = privacy.covered() || firstPaint || SystemClock.uptimeMillis() - startedAt > 2500
                 if (go) root.viewTreeObserver.removeOnPreDrawListener(this)
                 return go
             }
@@ -135,7 +140,7 @@ class MainActivity : ComponentActivity() {
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                if (!bridgeReady) return leave()
+                if (privacy.covered() || !bridgeReady) return leave()
                 web.evaluateJavascript("(window.TimberlineBridge && TimberlineBridge.onBack()) ? 1 : 0") { r ->
                     if (r?.trim() != "1") leave()
                 }
@@ -148,8 +153,6 @@ class MainActivity : ComponentActivity() {
             }
         })
 
-        // Everything the page needs is in localStorage, so a fresh load is always correct.
-        web.loadUrl(START_URL)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -159,16 +162,19 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        privacy.resume()
         web.onResume()
         callJs("onResume")
     }
 
     override fun onPause() {
+        privacy.pause()
         web.onPause()
         super.onPause()
     }
 
     override fun onDestroy() {
+        privacy.destroy()
         io.shutdown()
         if (!webGone) web.destroy()
         super.onDestroy()
@@ -273,8 +279,7 @@ class MainActivity : ComponentActivity() {
     private fun readText(uri: Uri) = io.execute {
         try {
             val text = contentResolver.openInputStream(uri)?.use { input ->
-                val bytes = input.readBytes()
-                require(bytes.size <= MAX_IMPORT) { "too big" }
+                val bytes = input.bounded(MAX_IMPORT)
                 String(bytes, Charsets.UTF_8)
             } ?: error("no stream")
             callJs("onFile", text)
@@ -328,6 +333,6 @@ class MainActivity : ComponentActivity() {
     companion object {
         private const val START_URL = "https://${WebViewAssetLoader.DEFAULT_DOMAIN}/assets/www/index.html"
         private const val NIGHT = 0xFF0E181C.toInt()
-        private const val MAX_IMPORT = 8 * 1024 * 1024
+        private const val MAX_IMPORT = 16 * 1024 * 1024
     }
 }

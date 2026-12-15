@@ -1,0 +1,108 @@
+/* Three destinations share one row above today's allowance. */
+.campCard:has(+.journeys){margin-bottom:9px}
+.journeys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:16px}
+.journeys button{display:flex;flex-direction:column;align-items:center;gap:4px;margin:0;padding:7px 2px 9px;border-radius:15px;min-height:74px;text-align:center}
+.journeys button>svg:first-child{width:26px;height:26px}
+.journeys button>svg:last-child{display:none}
+.journeys button>span{min-width:0}
+.journeys strong,.journeys small{display:block}
+.journeys strong{font-size:14px;line-height:1.15}
+.journeys small{font-size:12.5px;line-height:1.21;margin-top:4px}
+.journeys .roadBtn b{display:none}
+.journeys .roadBtn small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.skyBtn{background:linear-gradient(130deg,#332c55,#1c273d);border:1px solid #534b7d;color:#eee3ff}
+.skyBtn small{color:#d7d1ee}
+#guide .seg button{padding:0 4px}
+#skyWatch{position:absolute;top:calc(var(--st) + 76px);right:21px;z-index:4;width:66px;height:66px;background:radial-gradient(closest-side,#a1ebff78,transparent);border-radius:50%}
+#skyWatch[hidden]{display:none}
+#skyWatch:after{content:"";position:absolute;inset:-2px 0 1px;border:1px dashed #fff5cdb5;border-radius:50%;transform:rotate(24deg)}
+.skyMini{display:block;width:100%;height:auto;overflow:visible}
+.skySheet .sheet{background:linear-gradient(158deg,#182339,#101c2c);max-height:calc(96dvh - var(--st));scrollbar-width:none}
+.skySheet .sheet::-webkit-scrollbar{display:none}
+.skySheet .x{background:#0c132ad9;border:1px solid #cedbff29;border-radius:50%;width:38px;height:38px;top:10px;right:10px;color:#f2e4cf}
+.skySheet .grab{position:absolute;height:16px;left:18px;right:18px;background:transparent}
+.skySheet h2{font-size:25px;line-height:1.2;padding:0;letter-spacing:-.025em}
+.skyStage{position:relative;isolation:isolate;overflow:hidden;margin:0 -18px 13px;aspect-ratio:400/356}
+.nightArt,.skyLinks{width:100%;display:block;height:100%;pointer-events:none}
+.skyLinks{position:absolute;inset:0;stroke-linecap:round}
+.skyLinks .toTrace{stroke:#d0e4ffba;stroke-width:3;stroke-dasharray:3 7}
+.skyLinks .traced{stroke:#ffdb7b;stroke-width:4}
+.skyLinks .hintLine{stroke:#fff2a8;stroke-width:5}
+.skyStar{touch-action:manipulation;position:absolute;display:grid;place-items:center;transform:translate(-50%,-50%);border-radius:50%;width:clamp(44px,14%,60px);aspect-ratio:1;color:#fff;--starlight:#c2defa}
+.skyStar svg{position:absolute;inset:0;width:100%;height:100%;opacity:.7;fill:var(--starlight)}
+.skyStar b{position:relative;display:grid;place-items:center;line-height:1;width:29px;height:29px;border-radius:50%;background:#162041;color:#e0e1fd;border:1.5px solid var(--starlight);font:700 14px var(--mono)}
+.skyStar.current{--starlight:#ffdc80}
+.skyStar.visited{--starlight:#ebbf83}
+.skyStar.visited b{color:#ffe2a1;background:#392b48}
+.skyStar.current b,.skyStar.pointed b{width:34px;height:34px;color:#301d20;background:#ffcf6d;box-shadow:0 0 0 5px #f5c56144,0 0 25px #ffcc58}
+.skyStar.reachable{--starlight:#a8fff0}
+.skyStar.reachable b{border:2px solid #b8fff1;box-shadow:0 0 0 4px #85fff12e,0 0 13px #6aefebbf;color:#ebffff}
+.skyStar.pointed b{color:#281728;box-shadow:0 0 16px #ffcc58;border-color:#fff6bd}
+.skyTag{position:absolute;top:13px;left:14px;display:flex;align-items:center;gap:7px;font:700 11px var(--mono);text-transform:uppercase;letter-spacing:.05em;padding:6px 9px;background:#0c18339e;border:1px solid #ddc8ff36;border-radius:18px;color:#f2e5ff}
+.skyTag svg{width:18px}
+.skyRow{display:flex;align-items:center;justify-content:space-between;gap:7px}
+.skyRow>span{color:#c0cfe4;font-size:14px}
+.skyBookBtn,.skyControls button{display:flex;align-items:center;justify-content:center;gap:6px;font-weight:600;font-size:14px;background:#273753;border-radius:14px;padding:10px}
+.skyBookBtn{color:#ddd5ff;flex:none;min-height:42px}
+.skyBookBtn svg,.skyControls svg,.skyTasks svg{width:17px;height:17px;flex:none}
+.skySub,.skyReward p,.constBook p,.watchStatus{font-size:15px;line-height:1.38;color:#c6d1e0;margin:7px 0 0}
+.skyPuzzle,.skyMemory,.skyReward{background:#0d1629aa;padding:15px;margin:13px 0;border:1px solid #44618970;border-radius:18px}
+.skyPuzzle .bar,.skyReward .bar{height:6px;margin:8px 0 10px;background:#43526a77}
+.skyHelp{line-height:1.37;min-height:2.75em;font-size:15px}
+.skyControls{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;margin-top:13px}
+.skyControls button{min-height:46px;padding:8px 3px}
+.skyControls [data-hint]{background:#fee1a1;color:#271c2a}
+.skyControls button:disabled{opacity:.54}
+.skySheet .trailMore summary{color:#bfdbf1}
+.skyReward p{margin-bottom:10px}
+.skyReward .skyRow~.skyRow{margin-top:15px}
+.skyTasks{display:grid;gap:5px;font-size:15px;color:#d5cdef;margin-bottom:12px}
+.skyTasks span{display:flex;align-items:center;gap:7px}
+.skyTasks span.done{color:#9ee4bf}
+.skyGo{background:#f8cf85;color:#281e19;font-size:15px;padding:9px 10px;margin-top:12px}
+.skyGo svg{width:21px;height:21px}
+.skyArrival h2{font-size:29px}
+.skyArrival p,.skyMemory p{font-size:16px;line-height:1.43;margin-top:7px}
+.skyArrival .btn{justify-content:space-between;min-height:49px;font-size:15px;padding:11px 14px;background:#263956;border:1px solid #486182;margin-top:10px;line-height:1.3}
+.skyArrival .btn svg{flex:none;color:#ffd383}
+.skyMemory .newSky{color:#8de8da;margin-top:10px}
+.watchStatus{margin:6px 0 10px}
+.skyShelf{padding-top:27px}
+.constBook{margin-top:14px;padding:16px;border-radius:18px;border:1px solid #9fa8ed33;background:linear-gradient(145deg,#1c2c48,#1e1a37)}
+.constBook section{margin:15px 0}
+.constBook h3{font-size:17px;display:flex;align-items:center;gap:9px}
+.constBook small{color:#c1cfe9;font:11px var(--mono)}
+.constBook section>div{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:7px}
+.constBook section>div>*{display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;font-weight:500;line-height:1.3;gap:4px;border-radius:13px;border:1px solid #4e5375;background:#111b3094;min-height:62px;padding:4px 2px}
+.constBook [aria-pressed="true"]{background:#3c4267;border-color:#ffd57e;color:#ffeec1}
+.keeperUnknown svg{width:19px;height:19px;color:#9b9fbd}
+@media(max-width:370px){
+ .journeys strong{font-size:12.5px}
+ .journeys small{font-size:12px}
+ .skySheet h2{font-size:22px}.skyBookBtn{padding:8px}
+ .skyPuzzle,.skyReward,.constBook{padding:11px}
+ .skyRow>span{font-size:13px}
+ .constBook section>div{gap:4px}
+ .constBook section>div>*{font-size:11px}
+ #guide .seg button{font-size:12.5px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .skyRibbon{animation:dawnSway 8s ease-in-out alternate infinite}
+ .glint,.skyStar.current svg{animation:skyTwinkle 2.6s ease-in-out infinite}
+ .mythOrbit{animation:millTurn 60s linear infinite}
+ .mythFloat,#skyWatch .skyMini{animation:mythHover 4.4s ease-in-out infinite}
+ .mythRise{transform-origin:100px 117px;animation:meetSky .9s ease-out}
+ .mythEye{transform-origin:center;transform-box:fill-box;animation:campBlink 5s infinite}
+ .rayWings{transform-origin:100px 106px;animation:raySwim 4s ease-in-out infinite alternate}
+ .moonTail{transform-origin:116px 173px;animation:lynxWave 3.5s ease-in-out infinite alternate}
+ .skyStar.pointed{animation:pulseStar 1.4s infinite}
+}
+@keyframes pulseStar{50%{box-shadow:0 0 0 5px #ffe1a460}}
+@keyframes meetSky{0%{opacity:0;transform:scale(.46) translateY(42px)}70%{transform:scale(1.06)}100%{opacity:1;transform:scale(1)}}
+@keyframes dawnSway{to{transform:translateX(-24px) skewX(-4deg)}}
+@keyframes skyTwinkle{50%{opacity:.22}}
+@keyframes mythHover{50%{transform:translateY(-7px)}}
+@keyframes raySwim{to{transform:scaleY(.78)}}
+@keyframes lynxWave{to{transform:rotate(6deg)}}
+.skySheet .g2 .skyGo{margin-top:0}
+.skySheet .skySub+.btn{margin-top:13px}

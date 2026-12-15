@@ -9,6 +9,27 @@ import android.webkit.JavascriptInterface
 class NativeBridge(private val activity: MainActivity) {
 
     @JavascriptInterface
+    fun readLedger(): String? = activity.ledger.read()
+
+    @JavascriptInterface
+    fun saveLedger(text: String): Boolean = activity.ledger.write(text)
+
+    @JavascriptInterface
+    fun eraseLedger(): Boolean = activity.ledger.erase()
+
+    @JavascriptInterface
+    fun lockEnabled(): Boolean = activity.privacy.enabled()
+
+    @JavascriptInterface
+    fun screensPrivate(): Boolean = activity.privacy.privateScreen()
+
+    @JavascriptInterface
+    fun changeLock(on: Boolean) = activity.runOnUiThread { activity.privacy.authenticate(on) }
+
+    @JavascriptInterface
+    fun changeScreens(on: Boolean) = activity.runOnUiThread { activity.privacy.setScreen(on) }
+
+    @JavascriptInterface
     fun ready() = activity.onFirstPaint()
 
     @JavascriptInterface

@@ -1,0 +1,157 @@
+/* Ridge camp and the two entrances on the forest panel */
+.campCard{overflow:hidden;border:1px solid #385054;background:linear-gradient(115deg,#1f393b,#172930);border-radius:19px;margin-bottom:16px}
+.campBtn{display:flex;align-items:center;gap:12px;width:100%;padding:9px 13px 8px}
+.campBtn .trailPortrait{width:56px;flex:none}
+.campBtn strong{font-size:18px;line-height:1.25}
+.campCta,.campStat,.campMeter b{display:flex;align-items:center;gap:5px}
+.campCta{margin-left:auto;flex:none;border-radius:14px;padding:8px 9px 8px 13px;color:var(--ink);background:#314c50;font-size:14px;font-weight:600}
+.campStat{font-size:13px;color:#bcd1c8}
+.campStat svg,.campMeter svg{width:15px;height:15px;fill:#f48a6c;color:#f48a6c}
+.campCta svg{width:15px;height:15px}
+.canEvolve .campCta{background:var(--gold);color:var(--bg)}
+.campCard .trailBtn{border:0;border-top:1px solid var(--line2);grid-template-columns:23px 1fr 16px;border-radius:0;padding:10px 14px;gap:10px;margin:0;background:rgba(5,16,18,.38)}
+.campCard .trailBtn.ready{background:#3a332a}
+.campCard .trailBtn>svg:first-child{width:22px;color:var(--gold)}
+.campCard .trailBtn strong{font-size:15px;margin:0 0 3px;color:var(--gold)}
+button.bondRow{width:100%;gap:8px;font-size:14px}
+button.bondRow>b{color:var(--gold)}
+.bondRow>svg:last-child{width:15px;color:var(--gold)}
+@media(max-width:365px){.campBtn{gap:8px;padding:8px}.campBtn .trailPortrait{width:46px}.campStat{font-size:12px}.campBtn strong{font-size:16px}.campCta{padding:7px 6px 7px 9px}}
+
+/* Full-bleed landscape and activity panel */
+.companionSheet .sheet{max-height:calc(96dvh - var(--st));background:#102027;scrollbar-width:none}
+.companionSheet .sheet::-webkit-scrollbar{display:none}
+.companionSheet .grab{background:transparent;position:absolute;left:18px;right:18px;top:0}
+.companionSheet .x{background:#0c1824ab;color:var(--ink);border-radius:50%;width:38px;height:38px;top:9px}
+.campStage{position:relative;margin:0 -18px;isolation:isolate;overflow:hidden}
+.campScene{width:100%;height:auto}
+.campStamp{position:absolute;left:10px;top:10px;border-radius:15px;padding:5px 10px;background:#0c18249c;color:var(--ink);font:700 10px var(--mono);text-transform:uppercase;letter-spacing:.04em}
+@media(max-width:414px){.campStamp span{display:none}}
+.campStage .pat{position:absolute;width:42%;height:76%;top:13%;left:27%;border-radius:45%}
+.campHeading{display:flex;justify-content:space-between;align-items:center;gap:6px;padding-top:13px}
+.campHeading h2{padding:0;font-size:24px;line-height:1.1}
+.campHeading span{font-size:14px;color:var(--mute)}
+.campMeter{flex:none;min-width:93px}
+.campMeter b{font-size:14px;font-weight:600}
+.campMeter .bar{height:5px;margin-top:6px}
+.campSay{position:relative;font-size:16px;line-height:1.35;display:flex;align-items:center;min-height:65px;border-radius:5px 15px 15px 15px;background:#22383d;margin:13px 0;padding:10px 14px}
+.campSay:before{content:"";position:absolute;top:-7px;left:18px;border:8px solid transparent;border-bottom-color:#22383d;border-top:0}
+.careRow{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.careRow button{position:relative;display:grid;place-items:center;gap:3px;background:#1a2d33;border-radius:14px;padding:10px 4px 7px;font-weight:500;font-size:14px;border:1px solid var(--line2)}
+.careRow button:active,.campCta:active{background:#345355}
+.careRow svg{width:23px;height:23px;color:var(--gold)}
+.careRow [data-care="pet"] svg{color:#f48a6c}
+.careRow [data-care="feed"] svg{color:#9cdba3}
+.careRow [data-care="rest"] svg{color:#a5c9fc}
+.careRow i{position:absolute;top:6px;right:6px}
+.careRow button i svg{width:13px;height:13px;color:var(--sage);stroke-width:3}
+.huntBtn{background:var(--gold);color:#221a0e;justify-content:flex-start;font-size:15px;min-height:50px}
+.huntBtn small{font-size:12px;margin-left:auto;background:#fff5d867;padding:3px 8px;border-radius:12px}
+.searchDone{display:flex;align-items:center;gap:8px;color:var(--sage);font-size:14px;padding:10px 0}
+.searchDone svg{width:18px;flex:none}
+.companionSheet [data-evolve]{margin-top:10px;background:#a4e4b9;color:#102823}
+.companionSheet .trailMore{margin-top:6px}
+.companionSheet summary{font-size:15px}
+.nextForm{margin:15px 0;border:1px solid var(--line2);background:#0c1a1e;border-radius:15px;padding:11px 14px}
+.nextTitle{display:flex;align-items:center;gap:6px;justify-content:space-between}
+.nextTitle span{font:12px var(--mono);color:var(--mute)}
+.nextForm .bar{margin:8px 0;height:6px}
+.nextForm p{font-size:14px;color:#becdce;line-height:1.3}
+.formList{margin:0;padding:0;list-style:none}
+.formList li{display:grid;grid-template-columns:60px 1fr;gap:12px;border-top:1px solid var(--line);padding:10px 0}
+.formList li:not(.known){color:var(--mute)}
+.formList li:not(.known) svg{width:24px;justify-self:center;margin-top:6px}
+.formList span{display:block;font-size:13px;color:var(--sage)}
+.formList p{font-size:14px;margin:4px 0}
+.findGrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.findGrid div{padding:10px 12px;border-radius:14px;background:var(--inset);font-size:14px}
+.findGrid svg,.miniQuest h3 svg{width:23px;color:var(--gold);margin-bottom:5px}
+.findGrid p{margin:4px 0;font-size:13px}
+.findGrid .missing,.findGrid .missing svg{color:var(--dim)}
+.miniQuest{padding:18px 14px;border-radius:16px;background:var(--inset);margin:14px 0}
+.miniQuest p{font-size:16px;margin:8px 0 14px}
+.miniQuest .btn{justify-content:space-between;margin:4px 0}
+.miniQuest span{color:var(--mute);display:block;font-size:14px;margin-top:10px}
+.celebration{background:linear-gradient(120deg,#23423f,#1d303c)}
+.celebration b{font-size:15px;color:var(--sage)}
+.celebration h3{display:flex;gap:8px;margin-top:8px;font-size:21px;align-items:center}
+.celebration h3 svg{margin:0}
+@media(max-width:365px){.campHeading h2{font-size:20px}.campHeading span{font-size:13px}.huntBtn{font-size:14px;padding:0 10px}.campSay{font-size:15px}}
+
+/* Unlocked portraits double as a preview. Leave the pet target clear. */
+.looksBtn{position:absolute;left:12px;bottom:10px;display:flex;align-items:center;justify-content:center;gap:5px;min-height:42px;width:min(23%,82px);border:1px solid #ffdf9266;border-radius:22px;background:#101e26e8;color:var(--gold);font-weight:600;font-size:15px}
+.looksBtn svg{width:17px;height:17px}
+.looksBtn:active{background:#35434b}
+.closet{margin:15px 0 18px;padding-top:14px;border-top:1px solid var(--line2)}
+.lookRow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:10px 0 14px}
+.lookRow>button,.lookRow>span{display:grid;place-items:center;min-height:56px;position:relative;border-radius:14px;border:2px solid transparent;background:#23383d;padding:3px}
+.lookRow>span{background:#0c1a1e;color:var(--dim)}
+.lookRow>span svg{width:20px}
+.lookRow [aria-pressed=true]{border-color:var(--gold);background:#3b3935}
+.lookRow button>svg:not(.trailPortrait){position:absolute;bottom:-5px;right:-3px;color:#112a30;background:var(--gold);border-radius:50%;width:18px;height:18px;padding:3px;stroke-width:3}
+.closet p{font-size:15px;line-height:1.35;color:#bed1ce}
+.closet p[role=status]{color:var(--ink);font-size:16px;margin-bottom:4px}
+.closet p b{color:var(--gold)}
+@media(max-width:365px){.lookRow{gap:4px}.lookRow>button{padding:0}.looksBtn{left:8px;font-size:14px}}
+
+/* Pose and reaction cues work with motion turned off as well. */
+.campEffect>g,.radiance{opacity:0}
+[data-motion="rest"] .campEye,[data-motion="pet"] .campEye{display:none}
+[data-motion="rest"] .dreamLid,[data-motion="pet"] .campLid{display:inline}
+[data-motion="rest"] .sleep,[data-motion="pet"] .petMark,[data-motion="play"] .toy,[data-motion="feed"] .snack{opacity:1}
+[data-motion="evolve"] .radiance,[data-motion="find"] .radiance{opacity:1}
+.campActor{transform-origin:48px 88px}
+.campHead{transform-origin:48px 59px}
+[data-motion="pet"] .campHead{transform:rotate(-7deg)}
+[data-motion="rest"] .campHead{transform:rotate(10deg) translateY(5px)}
+[data-motion="rest"] .campActor{transform:scale(1,.87)}
+[data-motion="play"] .purr,[data-motion="play"] .pal-marten .leftEye .campEye{display:none}
+[data-motion="play"] .delighted,[data-motion="play"] .pal-marten .leftEye .campLid{display:inline}
+[data-motion="play"] .pal-marten .campHead{transform:rotate(6deg)}
+[data-motion="play"] .pikaEars{transform-origin:23px 28px;transform:translateY(-3px)}
+[data-motion="play"] .pal-pika .cuddlePaw{transform:translate(4px,-2px)}
+[data-motion="play"] .reedWing{transform-origin:25px 68px;transform:rotate(58deg)}
+[data-motion="feed"] .campHead{transform:translateY(2px)}
+.campEffect>g{transform-box:fill-box;transform-origin:center}
+@media(prefers-reduced-motion:no-preference){
+  .campActor{animation:campBreath 3.7s ease-in-out infinite}
+  :is(.campActor,.trailFriend,.campBtn,.partners) .campEye{transform-box:fill-box;transform-origin:center;animation:campBlink 4.3s infinite}
+  .campFire{transform-origin:308px 184px;animation:campFlame .68s ease-in-out infinite alternate}
+  .campEmber{animation:floatSpark 2.1s linear infinite}
+  .campAurora{animation:skyDrift 7s ease-in-out infinite alternate}
+  .tinyWings{transform-origin:28px 74px;animation:cozyFlap 3.2s ease-in-out infinite}
+  .martenTail{transform-origin:65px 83px;animation:tailWave 3.5s ease-in-out infinite}
+  .pikaEars{transform-origin:23px 28px;animation:earWiggle 3.9s ease-in-out infinite}
+  .reedWing{transform-origin:25px 68px;animation:wingWave 4.6s ease-in-out infinite}
+  [data-motion="play"] .pikaEars,[data-motion="play"] .reedWing{animation:none}
+  [data-motion="play"] .campActor{animation:campPlay 1.35s ease-in-out}
+  [data-motion="play"] .toy{animation:campBall 1.35s ease-in-out}
+  [data-motion="pet"] .campHead{animation:campNuzzle 1.1s ease-in-out}
+  [data-motion="pet"] .petMark{animation:campHeart 1.7s ease-out forwards}
+  [data-motion="rest"] .campActor{animation:campSleep 4s ease-in-out infinite}
+  [data-motion="rest"] .sleep{animation:floatSpark 3s ease-in-out infinite}
+  [data-motion="feed"] .campHead{animation:campChew .44s ease-in-out 3}
+  [data-motion="feed"] .snack{animation:campBite 1.3s ease-out forwards}
+  [data-motion="evolve"] .campActor{animation:campRise 1.45s ease-out}
+  .radiance{transform-origin:194px 123px}
+  [data-motion="evolve"] .radiance,[data-motion="find"] .radiance{animation:campBurst 2s ease-out forwards}
+  .companionSheet .celebration{animation:fadein .6s ease-out}
+}
+@keyframes campBreath{50%{transform:translateY(-1px) scale(1,1.024)}}
+@keyframes campBlink{0%,89%,94%,100%{transform:scaleY(1)}91%{transform:scaleY(.08)}}
+@keyframes campFlame{from{transform:skewX(-5deg) scaleY(.83)}to{transform:skewX(4deg) scaleY(1.02)}}
+@keyframes floatSpark{0%{opacity:0}30%{opacity:1}100%{opacity:0;transform:translate(12px,-39px)}}
+@keyframes skyDrift{to{transform:translate(-27px,8px);opacity:.68}}
+@keyframes cozyFlap{50%{transform:rotate(9deg)}}
+@keyframes tailWave{0%,60%,100%{transform:rotate(0)}70%{transform:rotate(-17deg)}85%{transform:rotate(9deg)}}
+@keyframes earWiggle{70%,76%,84%{transform:scale(1)}73%,80%{transform:scale(1.09,.85)}}
+@keyframes wingWave{0%,63%,79%,100%{transform:rotate(0)}70%,88%{transform:rotate(18deg)}}
+@keyframes campPlay{0%,100%{transform:translate(0)}22%{transform:translate(14px,-21px) rotate(9deg)}50%{transform:translate(26px,0) scale(1,.94)}75%{transform:translate(-6px,-26px) rotate(-10deg)}}
+@keyframes campBall{0%,100%{transform:translate(302px,102px)}29%{transform:translate(193px,38px)}50%{transform:translate(90px,135px)}73%{transform:translate(193px,48px)}}
+@keyframes campNuzzle{0%,55%{transform:rotate(5deg)}28%,100%{transform:rotate(-7deg)}}
+@keyframes campHeart{0%{transform:translate(257px,68px) scale(.4)}35%{transform:translate(260px,54px) scale(1.25)}100%{transform:translate(263px,25px) scale(.85);opacity:.9}}
+@keyframes campChew{50%{transform:translateY(4px) rotate(3deg)}}
+@keyframes campBite{0%{transform:translate(225px,187px)}40%{transform:translate(194px,132px)}100%{transform:translate(194px,128px) scale(.1);opacity:0}}
+@keyframes campSleep{0%,100%{transform:scale(1,.9)}50%{transform:scale(1,.94)}}
+@keyframes campRise{0%{transform:scale(.65);filter:brightness(3)}35%{transform:translateY(-12px) scale(1.05);filter:brightness(1.6)}65%{transform:translateY(-5px)}100%{transform:scale(1);filter:brightness(1)}}
+@keyframes campBurst{0%{opacity:0;transform:scale(.5) rotate(-20deg)}35%{opacity:1;transform:scale(.87) rotate(0deg)}100%{opacity:0;transform:scale(1.4) rotate(30deg)}}

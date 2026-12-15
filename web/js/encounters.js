@@ -27,7 +27,7 @@ export function rollDay(S, now) {
 // Decides whether an encounter should start now and which animal it is.
 export function planEncounter(S, m, now, R = Math.random) {
   rollDay(S, now);
-  if (S.enc.active || S.enc.count >= MAX_PER_DAY || now - (S.enc.last || 0) < SPACING) return null;
+  if (m.solo || S.enc.active || S.enc.count >= MAX_PER_DAY || now - (S.enc.last || 0) < SPACING) return null;
   const pool = m.residents.filter(id => PREFERS[id]);
   if (pool.length && m.health >= 25) {
     // favour the animals seen least often

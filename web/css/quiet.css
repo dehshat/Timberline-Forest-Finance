@@ -1,0 +1,43 @@
+.onb .scene{height:min(49svh,106vw,450px)}
+.onb .firstLight{padding-top:25px}
+.firstLight h1{margin-top:5px}
+.firstLight .priv{justify-content:center}
+.firstLight .g2{margin-top:0}
+.firstLight .g2 .btn{min-height:46px}
+.onb .choose{padding-top:calc(16px + var(--st))}
+.onb #obBack,.onb #obEdit{min-height:40px;margin-bottom:10px}
+.obFriend{display:flex;align-items:center;gap:12px;margin:10px 0 20px}
+.obFriend svg{width:28%;max-width:110px;flex:none}
+.obFriend h1{font-size:27px;margin-top:5px}
+.onb #obCur{margin-top:22px}
+.onb #obMore{margin-top:18px}
+.onb #obHint{margin-top:16px}
+.firstTask{margin-bottom:12px;background:linear-gradient(125deg,#244541,#183135);border:1px solid #41635a;border-radius:18px;padding:16px}
+.firstTask h3{font-size:21px;color:#ffdfa2}
+.firstTask p,.seedNote{color:#d0e3db;line-height:1.42;margin:6px 0 14px}
+.firstTask .btn{min-height:49px}
+.seedNote,.exampleBudget,#firstMore summary{display:flex;align-items:center;gap:10px}
+.seedNote svg,#firstMore summary svg{width:20px;flex:none;color:var(--sage)}
+.exampleBudget{width:100%;margin-bottom:12px;color:var(--gold);font-weight:600;min-height:40px}
+#firstMore summary{list-style:none;cursor:pointer;font-weight:600;padding:14px 4px;margin-bottom:10px;border-bottom:1px solid var(--line);color:#c9dcd6}
+#firstMore summary svg:last-child{margin-left:auto}
+#firstMore[open] summary svg:last-child{transform:rotate(90deg)}
+.unsaved:not([hidden]){position:fixed;top:calc(var(--st) + 6px);left:50%;transform:translateX(-50%);width:min(94vw,444px);display:flex;flex-wrap:wrap;gap:8px;background:#43241e;color:#fff0db;border:1px solid #ffab78;padding:12px;border-radius:16px;z-index:56;box-shadow:0 10px 20px #0007}
+.unsaved div{font-size:14px;line-height:1.4}
+.unsaved strong{font-size:17px}
+.unsaved button{flex:1;min-height:40px}
+.saveFailed .toast{visibility:hidden}
+#backupError{color:var(--gold);margin:10px 0}
+#sErase[hidden]{display:none}
+@media(prefers-reduced-motion:no-preference){
+ .glint{animation:lantern 3s ease-in-out infinite alternate}
+ @keyframes lantern{to{opacity:.14;transform:translateY(-14px)}}
+}
+@media(max-height:740px){
+ .onb .scene{height:42svh}
+ .onb .body{padding-top:16px}
+ .onb p.lead{font-size:15px;line-height:1.4}
+ .onb .cta{margin-top:16px}
+ .onb .partners button{padding:9px 8px}
+ .onb .partners{margin-bottom:10px}
+}

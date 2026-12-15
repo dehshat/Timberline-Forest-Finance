@@ -4,13 +4,9 @@ How to get Timberline from this repo onto Google Play. Play Console works in a p
 
 ## 1. Try the test APK
 
-1. Download `app-release.apk` on your phone and open it.
-2. Android asks whether your browser or Files app may install unknown apps. Allow it for that app only.
-3. If Play Protect says the app is from an unknown developer, tap More details, then Install anyway. It shows this for any app that isn't from Play yet.
+The 2.5 Timberline Trail preview installs separately from the production app. Back up the current ledger before updating. Check the package and signer before installing a preview. Keep the original installation until you have verified the new one.
 
-Before you switch to the Play version later, open Settings in Timberline and tap Export to save a backup. The Play copy is signed by Google, so Android treats it as a different app: uninstall the test copy, install from Play, then use Import.
-
-In Brazil, Indonesia, Singapore and Thailand, Android now requires developer verification for apps installed outside Play, and the install goes through an extra confirmation flow. Elsewhere the steps above apply.
+To switch from Timberline Trail to the Play version, open Settings and export an encrypted backup. Keep its password separately. Install Timberline from Play and tap Restore backup on the welcome screen. Confirm the entries, goal and companion before removing any old copy.
 
 ## 2. Keep the upload key safe
 
@@ -64,6 +60,6 @@ Every bundle you upload must be signed with the same upload key.
 ## Requirements this build already meets
 
 - Target API level 36 (Android 16), which Google Play has required for new apps and updates since 31 August 2026.
-- Android App Bundle format, signed with an upload key.
+- Android App Bundle format. Sign the production bundle with your upload key before upload.
 - 64-bit ready: the app has no native code.
 - No INTERNET permission, so the Data safety form can truthfully say no data is collected or shared.

@@ -1,0 +1,102 @@
+/* Keep the daily line within view while giving the train a permanent home. */
+body[data-tab=forest]{--mapH:min(43svh,435px)}
+#forestPanel .today{margin:0 0 14px}
+.expressTicket{border:1px solid #627361;background:#243f3f;border-radius:19px;overflow:hidden;margin-bottom:11px}
+.expressBtn,.planBtn{width:100%;display:grid;align-items:center;gap:6px}
+.expressBtn{grid-template-columns:1fr 94px 15px;padding:5px 13px;background:radial-gradient(ellipse at 80% 120%,#6d8565,transparent 55%),linear-gradient(115deg,#274343,#265456)}
+.expressBtn strong{color:#ffdb8c;font-size:20px;line-height:1.18;display:block}
+.expressBtn small{display:block;font-size:13px;line-height:1.25;color:#e1eee5;margin-top:3px}
+.expressBtn>svg,.planBtn>svg{width:100%}
+.planBtn{grid-template-columns:1.3fr 1fr auto 15px;gap:9px;min-height:43px;background:#102628;padding:6px 13px;border-top:1px solid #94c7aa40}
+.planBtn span{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.planBtn b{font:700 12px var(--mono);color:#b9ecc8}
+.planBtn .bar{height:6px}
+.expressSheet .sheet{background:linear-gradient(160deg,#1b3737,#10242a 65%,#101f27);max-height:calc(96dvh - var(--st));scrollbar-width:none}
+.expressSheet .sheet::-webkit-scrollbar{display:none}
+.expressSheet .grab{position:absolute;left:18px;right:18px;background:none;z-index:1}
+.expressSheet .x{height:40px;width:40px;background:#0d222bc9;border-radius:50%;top:10px;right:10px;color:#fff4de}
+.expressSheet h2{padding:0;line-height:1.12;font-size:26px;color:#fff0d5;letter-spacing:-.025em;overflow-wrap:anywhere}
+.expressSheet .btn{font-size:16px;min-height:48px;margin-top:9px;text-align:center}
+.expressSheet .trailMore{margin-top:14px}
+.expressSheet .trailMore summary{font-size:15px}
+.exGo{background:#ffd07e;color:#281f18}
+.exGo:enabled:active,.expressBtn:active,.planBtn:active{filter:brightness(1.12)}
+.exFrame{position:relative;overflow:hidden;margin:0 -18px 15px}
+.exScene{display:block;width:100%;height:auto}
+.exKicker,.exLabel{font:700 11px/1.38 var(--mono);letter-spacing:.075em;text-transform:uppercase;color:#ffcf81;margin:4px 0}
+.exLabel{position:absolute;left:13px;top:12px;padding:5px 10px;border-radius:15px;color:#fff1cf;background:#10292de0}
+.exText{font-size:16px;line-height:1.41;color:#e1e9e3;margin:9px 0}
+.exRow{display:flex;align-items:center;justify-content:space-between;gap:9px}
+.exRow button,.exBack,.exDates button{display:inline-flex;gap:6px;align-items:center;justify-content:center;min-height:44px;color:#ffda99;font-size:15px;font-weight:600}
+.exRow button svg,.exBack svg{width:18px;height:18px}
+.exBookBtn{padding:7px 12px;border:1px solid #678376;border-radius:18px;flex-shrink:0}
+.exBack{margin:11px 0 8px}
+.exFrame+.exBack{margin-top:-10px}
+.exLine{display:grid;grid-template-columns:repeat(6,1fr);padding:10px 0 0}
+.exLine button{position:relative;display:grid;height:47px;place-items:center}
+.exLine button:not(:last-child):before{content:"";position:absolute;left:50%;width:100%;height:6px;background:repeating-linear-gradient(90deg,#819890 0px 2px,transparent 2px 6px);border-block:1.6px solid #819890;pointer-events:none}
+.exLine button.visited:before{border-color:#ffcb76}
+.exLine button span{z-index:1;display:grid;place-items:center;border:1.6px solid #819890;background:#163337;border-radius:50%;height:30px;width:30px;color:#c7d6d1;font:700 14px var(--mono)}
+.exLine .current span{height:37px;width:37px;background:#ffd07e;color:#3a2522;border:3px solid #ffe6ae;box-shadow:0 0 0 4px #eeb86e2b}
+.exLine .visited span{border-color:#ffcb76;color:#ffcb76;background:#344746}
+.exLine button span svg{width:18px}
+.exMeta{font-size:14px;color:#b1d6c6}
+.exMeta button{font-size:14px;gap:2px}
+.exNotice,.exBudget{font-size:15px;line-height:1.38;border-radius:14px;padding:12px 14px;background:#0a1a20bf;color:#c5e5da;margin:6px 0 8px;overflow-wrap:anywhere}
+.exFoot{font-size:13.5px;line-height:1.35;color:#b4c8c7;margin:11px 0 5px}
+.exBudget{margin:14px 0}
+.exBudget p{font-size:14px}
+.exBudget strong{color:var(--gold);font-size:20px}
+.exBudget .bar{height:7px;margin:10px 0}
+.exBudget .exRow{font-size:17px;color:#fff0d5}
+.exBudget span{font:700 14px var(--mono)}
+.exDates{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:10px 0 14px}
+.exDates button{border:1px solid var(--line2);border-radius:14px;background:#214040}
+.expressSheet input[type=date]{width:100%;min-height:49px}
+.exRoster{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:12px 0}
+.exRoster button,.exRoster>span{display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:15px;min-height:113px;padding:7px 3px;background:linear-gradient(#2a5051,#1d383e);border:1px solid #496a64;text-align:center}
+.exRoster>span{background:#11252b;color:#c8dbd3;border-color:#415256;line-height:1.25;font-size:14px;gap:7px}
+.exRoster button svg{width:88%;max-width:102px}
+.exRoster>span svg{width:21px;height:21px}
+.exRoster small{font-size:12px;color:#a8d5c3}
+.railBoard{display:grid;grid-template-columns:repeat(var(--n),1fr);overflow:visible;aspect-ratio:1;position:relative;max-width:336px;width:calc(100% - 46px);margin:16px auto;border-radius:12px;box-shadow:0 0 0 3px #091920,0 0 0 5px #64887a;background:#426e5a}
+.railBoard button,.exTree{display:grid;place-items:center;background:#45755f;border-radius:8px;--steel:#c3d4c9;box-shadow:inset 0 0 0 1px #1f534a;touch-action:manipulation}
+.railBoard button.linked{--steel:#ffce73;background:#709355}
+.railBoard button:active,.railBoard button:focus-visible,.railBoard button.aligned{outline:2px solid #fff0a9;outline-offset:-3px;z-index:1}
+.railBoard svg{display:block;width:100%;height:auto;pointer-events:none}
+.exTree{background:#366554}
+.railOverlay{position:absolute;inset:0;pointer-events:none;z-index:2}
+.origin,.terminus{display:grid;place-items:center;width:24px;height:27px;position:absolute;transform:translateY(-50%);background:#ffca70;color:#402714;line-height:1;font-size:18px}
+.origin{right:100%;border-radius:11px 0 0 11px}
+.terminus{left:100%;border-radius:0 11px 11px 0}
+.exTools button{flex:none;border-radius:13px;background:#234246;padding:0 11px;gap:4px}
+.exTools button svg{width:16px}
+.railStatus{font-size:14px;line-height:1.26;text-align:center;color:#d1e7dd;min-height:48px;display:grid;place-items:center}
+@media(max-width:365px){
+ .expressBtn{grid-template-columns:1fr 69px 12px;padding:9px 10px}
+ .expressBtn strong{font-size:18px}
+ .expressBtn small{font-size:12px}
+ .expressSheet h2{font-size:22px}
+ .exText,.expressSheet .btn{font-size:15px}
+ .exTools button{font-size:14px;padding:0 8px}
+ .railStatus{font-size:13px}
+ .exRoster>span{font-size:13px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .exScene .exWheel{animation:exRoll 2s linear infinite}
+ .exSteam{animation:exSteam 2.68s ease-out infinite;transform-box:fill-box;transform-origin:center}
+ .exTrain{animation:exBob .95s ease-in-out infinite}
+ .exArrival{animation:exPullIn .95s cubic-bezier(.23,.74,.27,1)}
+ .exBlades{animation:exRoll 11s linear infinite}
+ .exClouds{animation:exGlide 12s ease-in-out infinite alternate}
+ .exFlecks{animation:exFall 5s ease-in-out infinite alternate}
+ .paxEye{transform-origin:center;transform-box:fill-box;animation:campBlink 4.6s infinite}
+ .paxHello{animation:paxHello .72s ease-out;transform-origin:50px 90px}
+}
+@keyframes exRoll{to{transform:rotate(360deg)}}
+@keyframes exBob{50%{transform:translateY(-1px)}}
+@keyframes exPullIn{from{transform:translateX(-314px)}}
+@keyframes exGlide{to{transform:translateX(-38px)}}
+@keyframes exSteam{0%{opacity:0;transform:scale(.65)}21%{opacity:.68}100%{opacity:0;transform:translate(-64px,-56px) scale(2.6)}}
+@keyframes exFall{to{transform:translate(16px,42px);opacity:.42}}
+@keyframes paxHello{0%{transform:scale(.42) rotate(10deg)}60%{transform:scale(1.05) rotate(-4deg)}100%{transform:scale(1)}}

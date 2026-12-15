@@ -12,6 +12,7 @@ globalThis.TimberlineBridge = {
   onBack: () => { try { return !!handlers.back(); } catch (e) { return false; } },
   onFile: text => { const w = fileWaiter; fileWaiter = null; w?.resolve(text); },
   onFileError: msg => { const w = fileWaiter; fileWaiter = null; w?.reject(new Error(msg || 'cancelled')); },
+  onPrivacy: () => window.dispatchEvent(new Event("privacychange")),
   onShared: text => handlers.shared(text),
   onResume: () => handlers.resume(),
   onNotice: msg => handlers.notice(msg),
@@ -69,6 +70,7 @@ export async function openTextFile() {
     inp.onchange = () => {
       const f = inp.files?.[0];
       if (!f) { reject(new Error('cancelled')); return; }
+      if (f.size>16*1024*1024) return reject(new Error('too large'));
       f.text().then(resolve, reject);
     };
     inp.click();

@@ -522,3 +522,52 @@ body.typing[data-tab="radio"] .toast{bottom:calc(var(--sb) + 124px)}
   #app{box-shadow:0 0 0 1px var(--line)}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* Echo Trail */
+.map.solo .birds,.map.solo .fish{display:none}
+.trailParty{cursor:pointer}
+@media(prefers-reduced-motion:no-preference){
+  .trailFriend{animation:listen 4s ease-in-out infinite;transform-origin:48px 90px}
+  @keyframes listen{0%,75%,100%{transform:translateY(0)}82%{transform:translateY(-5px) rotate(-4deg)}}
+}
+.onb .body.choose{margin-top:0;padding-top:calc(var(--st) + 18px);background:radial-gradient(ellipse at 70% 0,#244244,transparent 54%)}
+.choose #obEdit{margin-bottom:22px}
+.choose h2,.trailSheet .sheet h2{font-size:27px;letter-spacing:-.025em;margin-top:5px;line-height:1.14}
+.trailLabel{font:700 10.5px/1.45 var(--mono);text-transform:uppercase;letter-spacing:.075em;color:var(--gold)}
+.trailIntro{color:var(--mute);font-size:15px;margin:10px 0 18px}
+.partners{display:grid;gap:10px;margin-bottom:18px}
+.partners button,.trailBtn{display:grid;grid-template-columns:26% 1fr 18px;gap:12px;align-items:center;border-radius:18px;padding:13px 12px 13px 8px;background:var(--panel2);border:1px solid var(--line2);width:100%;line-height:1.25}
+.partners button[aria-pressed=true]{border-color:var(--fur);box-shadow:inset 0 0 0 1px var(--fur);background:linear-gradient(115deg,#29433f,#16282b)}
+.partners i{border-radius:50%;background:var(--inset);border:1px solid var(--line2)}
+.partners i svg{opacity:0}
+.partners [aria-pressed=true] i{background:var(--fur);color:var(--bg)}
+.partners [aria-pressed=true] i svg{opacity:1}
+.partners strong{font-size:21px;color:var(--fur)}
+.partners small{font-size:12px;font-weight:500;display:inline-block;color:var(--ink)}
+.partners b{display:block;font-weight:600;margin:4px 0}
+.partners span span,.trailBtn span span:last-child{display:block;color:#b9c8c8;font-size:13px}
+.trailPortrait{width:100%;height:auto;overflow:visible}
+[data-join]{min-height:52px;font-size:16px}
+.trailBtn{grid-template-columns:56px 1fr 16px;padding:10px 12px;gap:10px;margin-bottom:16px;background:linear-gradient(112deg,#243d3c,#13262c);border-color:#405952}
+.trailBtn.ready{border-color:#b28c52;background:linear-gradient(112deg,#49382a,#1f3034)}
+.trailBtn strong{display:block;font-size:18px;font-weight:600;margin:2px 0}
+.trailBtn>svg:last-child{color:var(--gold)}
+.trailGuest,.bondRow{display:flex;gap:14px;align-items:center;margin:16px 0 12px}
+.trailGuest{padding:12px;border-radius:18px;background:linear-gradient(105deg,#3d3f35,#1e3437)}
+.trailGuest .trailPortrait{width:86px;flex:none}
+.trailGuest strong{display:block;font-size:25px}
+.bondRow .trailPortrait{width:54px}
+.bondRow span{flex:1}
+.trailText{font-size:17px;line-height:1.5;margin:14px 0}
+.trailNext{background:var(--inset);padding:14px;border-radius:16px;margin:14px 0}
+.trailNext p{margin-top:4px}
+.trailNext button{margin-top:10px}
+.trailMore{border-top:1px solid var(--line2);margin-top:12px}
+.trailMore summary{padding:12px 0;cursor:pointer;font-weight:600;color:var(--sage)}
+.trailMore p{margin-bottom:10px;color:var(--mute)}
+body[data-tab=forest]{--mapH:min(49svh,470px)}
+@media(max-width:355px){.partners button{grid-template-columns:22% 1fr 16px;gap:8px}.trailBtn{grid-template-columns:44px 1fr 14px}}
+.campGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.campGrid button{text-align:center;padding:8px;border:1px solid var(--line2);border-radius:14px;background:var(--inset)}
+.campGrid [aria-pressed=true]{border-color:var(--gold);background:#37413a}
+.campGrid small{display:block;color:var(--mute)}

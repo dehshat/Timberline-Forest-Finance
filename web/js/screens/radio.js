@@ -2,7 +2,8 @@
 
 import { app, addEntry, removeEntry, restoreEntry, saveNow } from '../app.js';
 import { $, $$, toast } from '../ui.js';
-import { esc, uid, sod, dayLabel } from '../util.js';
+import { parseBankText } from '../parse.js';
+import { esc, uid, sod, dayLabel, toINR } from '../util.js';
 import { ICON } from '../catalog.js';
 import { respond, suggestions } from '../ai/engine.js';
 import { haptic } from '../native.js';
@@ -88,14 +89,29 @@ export function send(raw) {
   if (!text || busy) return;
   const S = app.S;
   $('#ask').value = '';
-  pushChat({ id: uid(), t: app.now(), role: 'you', text });
+  const sensitive=/\b(debited|credited|a\/c|upi|txn|vpa|avl bal|neft|imps|otp)\b/i.test(text) && /\d/.test(text);
+  pushChat({ id: uid(), t: app.now(), role: 'you', text:sensitive?'[Private message hidden]':text });
   busy = true; typing = true;
   renderRadio({ scroll: true });
   let reply;
-  try { reply = respond(text, ctx()); } catch (e) { console.error(e); reply = { text: 'Static on the line. Try asking that another way.' }; }
+  try {
+    if (sensitive && /\botp\b/i.test(text)) {
+      reply={text:'Keep verification codes private. Enter just the amount and merchant.'};
+    } else if (sensitive) {
+      const bank=parseBankText(text);
+      if (!bank) reply={text:'Enter just the amount and merchant to log this payment.'};
+      else if (bank.type==='income') reply={text:'That looks like income. Only expenses and savings go on this ledger.'};
+      else {
+        const entry={amount:toINR(bank.amount,bank.currency),type:bank.type,category:bank.category,note:bank.merchant};
+        reply={text:'Log '+app.fmt(entry.amount)+' under '+entry.category+'?',card:{type:'log',entry},
+          acts:[{label:'Log it',act:'log',arg:entry}]};
+      }
+    } else reply=respond(text,ctx());
+  } catch (e) { console.error(e); reply = { text: 'Static on the line. Try asking that another way.' }; }
   const delay = Math.min(900, 280 + reply.text.length * 6);
   setTimeout(() => {
     typing = false; busy = false;
+    if (S!==app.S) return;
     pushChat({ id: uid(), t: app.now(), role: 'lk', text: reply.text, card: reply.card, acts: reply.acts });
     saveNow();
     if (S.settings.haptics) haptic('light');

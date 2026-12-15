@@ -1,6 +1,15 @@
 // The Lookout's replies. The intent model decides what is being asked; every figure is
 // worked out here from the ledger, so answers are exact. Voice: dry, short, no exclamation marks.
 
+import { gardenHint } from '../garden.js';
+import { deliveries } from '../cabin.js';
+import { ferryHint } from '../ferry.js';
+import { plan, routeHint } from '../express.js';
+import { dreamHint } from '../dream.js';
+import { skyHint } from '../sky.js';
+import { roadHint } from '../villages.js';
+import { formName, evolution, friendName } from '../companion.js';
+import { bond, trailHint } from './trail.js';
 import { classify, modelMeta, normalize } from './nlu.js';
 import { periodRange, entriesIn, healthWord } from '../model.js';
 import { parseEntry, parseBankText, guessCat } from '../parse.js';
@@ -223,12 +232,12 @@ const I = {
     const { S, M, fmt } = ctx, cat = catOf(text);
     if (cat) {
       const v = M.cat7[cat] || 0;
-      return { text: v ? `${fmt(v)} on ${cat.toLowerCase()} in the last 7 days. A directive that caps it plants three trees when it holds.` : `Nothing on ${cat.toLowerCase()} this week. Nothing to trim there.` };
+      return { text: v ? `${fmt(v)} on ${cat.toLowerCase()} in the last 7 days. A directive that caps it earns three seeds when it holds.` : `Nothing on ${cat.toLowerCase()} this week. Nothing to trim there.` };
     }
     if (M.lateFood.length >= 2) return { text: `${nOf(M.lateFood.length, 'late order')} in five days came to ${fmt(sum(M.lateFood, t => t.amount))}. That's the easiest line to trim.` };
     if (M.big.length) return { text: `${fmt(sum(M.big, t => t.amount))} went on ${word(M.big.length)} big unplanned ${M.big.length === 1 ? 'buy' : 'buys'} in five days. A day's wait before the next one usually settles it.` };
     if (M.top && M.last7 > 0 && M.top[1] / M.last7 > 0.4) return { text: `${M.top[0]} is ${Math.round(M.top[1] / M.last7 * 100)}% of this week's spending. A cap on it is the quickest saving on the board.` };
-    if (M.safe > 0) return { text: `Today has ${fmt(M.safe)} of room. Moving some of it to ${S.goal.name} plants a tree for every ${fmt(M.treeUnit)}.`, acts: [{ label: 'Add savings', act: 'saveSheet' }] };
+    if (M.safe > 0) return { text: `Today has ${fmt(M.safe)} of room. Moving some of it to ${S.goal.name} earns a seed for every ${fmt(M.treeUnit)}.`, acts: [{ label: 'Add savings', act: 'saveSheet' }] };
     return { text: 'A day with nothing spent resets more than it looks like. The bear comes down for those.' };
   },
 
@@ -262,7 +271,7 @@ const I = {
     const e = { amount, type: 'saving', category: 'Savings', note };
     if (YDAY.test(normalize(text))) e.ts = M.t0 - 12 * 36e5;
     return {
-      text: `Add ${fmt(amount)} to ${S.goal.name}? ${trees ? `That plants ${trees === 1 ? 'a tree' : word(trees) + ' trees'}.` : `${fmt(M.treesToSave - amount)} more after that plants the next tree.`}`,
+      text: `Add ${fmt(amount)} to ${S.goal.name}? ${trees ? `That earns ${trees === 1 ? 'a seed' : word(trees) + ' seeds'}. One sprouts per day.` : `${fmt(M.treesToSave - amount)} more after that earns the next seed.`}`,
       card: { type: 'log', entry: e },
       acts: [{ label: 'Add it', act: 'log', arg: e }, { label: 'Change', act: 'edit', arg: text }],
     };
@@ -286,13 +295,13 @@ const I = {
 
   forest_level(ctx) {
     const { M } = ctx, L = M.level, N = M.nextLevel;
-    return { text: `Level ${L.n}, ${L.name.toLowerCase()}, with ${plural(M.trees, 'tree')}. ${N ? `${N.at - M.trees} more opens the ${N.name.toLowerCase()}.` : 'Every unlock is open.'}`, acts: [{ label: 'All levels', act: 'levels' }] };
+    return { text: `Level ${L.n}, ${L.name.toLowerCase()}, with ${plural(M.trees, 'tree')}. ${N ? `${N.at - M.trees} more opens the ${N.name.toLowerCase()}.` : 'The trail continues beyond the summit.'}`, acts: [{ label: 'All levels', act: 'levels' }] };
   },
 
   grow_trees(ctx) {
     const { M, fmt } = ctx;
     return {
-      text: `A day under the line plants one overnight, every ${fmt(M.treeUnit)} saved plants one, and a finished directive plants three. ${fmt(M.treesToSave)} more in savings puts the next one in.`,
+      text: `A day under the line plants one overnight, every ${fmt(M.treeUnit)} saved earns one seed, and a finished directive earns three. One seed sprouts each day. ${fmt(M.treesToSave)} to the next seed.`,
       acts: [{ label: 'Add savings', act: 'saveSheet' }, { label: 'Directives', act: 'tab', arg: 'forest' }],
     };
   },
@@ -339,7 +348,7 @@ const I = {
     const { S, M, fmt } = ctx, ev = S.directives.map(d => evalDir(d, M, S, fmt));
     const ready = ev.filter(e => e.done).length;
     return {
-      text: `${ready ? `${cap1(word(ready))} ready to claim.` : 'None ready yet.'} Each one plants three trees.`,
+      text: `${ready ? `${cap1(word(ready))} ready to claim.` : 'None ready yet.'} Each one earns three seeds.`,
       card: { type: 'stats', rows: ev.map(e => [e.title, e.done ? 'Done' : e.label]) },
       acts: [{ label: 'Open the forest', act: 'tab', arg: 'forest' }],
     };
@@ -386,6 +395,50 @@ export function respond(text, ctx) {
   if (!raw) return { text: 'Go ahead.' };
   // A pasted bank or UPI message is always an entry to log, whatever the wording.
   if (BANK_RX.test(raw) && /\d/.test(raw)) return { ...I.log_expense(ctx, raw), intent: 'log_expense', p: 1 };
+  if (ctx.S.trail && !/\d/.test(raw)) {
+    const { S, M } = ctx;
+    if (/\b(savings? plan|save (each|per) week|weekly savings?|target date|goal date)\b/i.test(raw)) {
+      return { text: plan(S,M).line, acts: [{label:'Savings plan',act:'goalPlan'}], intent:'goal_plan', p:1 };
+    }
+    if (!S.demo && /\b(pocket gardens?|small savings? goals?|garden visitors?)\b/i.test(raw)) {
+      return {text:gardenHint(S,M),acts:[{label:'Pocket Gardens',act:'gardens'}],intent:'gardens',p:1};
+    }
+    if (/\b(weekly letter|week in review|letter from my companion)\b/i.test(raw)) {
+      return {text:'Your letter covers seven days including today. Blank days have no entries.',acts:[{label:'Weekly letter',act:'weekLetter'}],intent:'week_letter',p:1};
+    }
+    if (!S.demo && /\b(cozy cabin|cosy cabin|my cabin|cabin parcels?|decorate)\b/i.test(raw)) {
+      const parcels=deliveries(S,M);
+      const next=parcels.find(p=>!p.opened);
+      const text=parcels.some(p=>p.ready)?'A parcel is ready in your cabin.':next?next.hint+' to unlock '+next.name+'.':'Every cabin parcel is open. Try a different look.';
+      return {text,acts:M.hasEntry||S.trail.cabin?[{label:'Cozy Cabin',act:'cabin'}]:[],intent:'cabin',p:1};
+    }
+    if (/\b(star ferry|next crossing|island postcards?|lantern puzzle)\b/i.test(raw)) {
+      return {text:ferryHint(S,M), acts:[{label:S.trail.friend.leaves?.length===7?'Star Ferry':'Wishing Tree',act:'ferry'}],intent:'ferry',p:1};
+    }
+    if (/\b(canopy express|railway|next station|train ride|catch the train|rail puzzle)\b/i.test(raw)) {
+      return { text: routeHint(S.trail,M)+' Your checkpoints stay available for every journey.', acts: [{label:'Canopy Express',act:'express'}], intent:'express', p:1 };
+    }
+  }
+  if (ctx.S.trail && /\b(dreams?|dream hollow|lullab(y|ies)|hatch|forest spirits?)\b/i.test(raw) && !/\d/.test(raw)) {
+    return { text: dreamHint(ctx.S.trail, ctx.M) + ' Every six meetings make a lullaby.', acts: [{label:'Open Dream Hollow', act:'dream'}], intent:'dream', p:1 };
+  }
+  if (ctx.S.trail && /\b(guardians?|constellations?|fifth light|star charts?|sky watch)\b/i.test(raw) && !/\d/.test(raw)) {
+    return { text: skyHint(ctx.S.trail,ctx.M) + ' Each chart reveals a sky guardian. You can also earn one bonus chart a day through camp activities.', acts: [{label:'Open the sky',act:'sky'}], intent:'sky',p:1 };
+  }
+  if (ctx.S.trail && /\b(villages?|lantern road|willow ferry|cider mill|blue haven|star hill|passport|deliveries|letters?)\b/i.test(raw) && !/\d/.test(raw)) {
+    return { text: roadHint(ctx.S.trail,ctx.M) + ' Checkpoints also open chapters. Visiting a village keeps every chapter available.', acts: [{ label: 'Open Lantern Road', act: 'road' }], intent: 'road', p: 1 };
+  }
+  if (ctx.S.trail && /\b(evolve|evolution|camp|pet|feed|play with|bond)\b/i.test(raw) && !/\d/.test(raw)) {
+    const { S, M } = ctx, t = S.trail, next = evolution(t, M);
+    const status = !next ? 'You’ve reached the last form.' : next.ready ? `You can evolve into ${next.name} now.` : next.hint;
+    return { text: `${formName(t)} has a ${bond(M,t.id).trust}% bond with you. ${status} Spend time together at camp.`, acts: [{ label: 'Visit camp', act: 'companion' }], intent: 'companion', p: 1 };
+  }
+  if (/\b(story|chapters?|companion|echo trail|bond|next checkpoint)\b/i.test(raw) && !/\d/.test(raw)) {
+    const { S, M } = ctx;
+    const t = S.trail;
+    const line = t ? `${friendName(t)} is ${bond(M, t.id).mood}. ` : '';
+    return { text: line + trailHint(S, M), acts: [{ label: 'Echo Trail', act: 'trail' }], intent: 'story', p: 1 };
+  }
   let { intent, p } = classify(raw);
   if (p < MIN_P) {
     // Low confidence: fall back on what the message names before giving up.
@@ -400,6 +453,7 @@ export function respond(text, ctx) {
 export function suggestions(ctx) {
   const { S, M } = ctx, out = [];
   if (S.enc.active) out.push('Where did it go?');
+  if (S.trail) out.push('How do I unlock the next chapter?', 'How do I evolve?', 'Which village is next?', 'How do I meet a guardian?', 'How do I hatch a forest spirit?');
   if (!S.txns.length) out.push('How do I log?');
   out.push('How much can I spend today?');
   out.push('Where did my money go this week?');

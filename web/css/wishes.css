@@ -1,0 +1,56 @@
+.nameBtn,.tryBtn{font-size:14px;font-weight:600;display:flex;align-items:center;gap:4px;min-height:36px;color:var(--gold);overflow-wrap:anywhere}
+.nameBtn svg,.tryBtn svg{width:15px;height:15px;flex:none}
+.obFriend .nameBtn svg{width:15px}
+.obFriend,.campHeading,.firstTask,.campBtn,.wishLine,.trailText,.campHeading h2,.wishHint{overflow-wrap:anywhere}
+.nameFace .trailPortrait{width:95px;margin:auto;display:block}
+.nameSheet .wide,.companionSheet .wishBtn,.trialNow{margin-top:14px}
+#firstMore .tryBtn,.tryBtn{color:#a7dbbc;min-height:35px}
+.wishBtn{width:100%;text-align:left;display:grid;grid-template-columns:50px 1fr 17px;gap:11px;align-items:center;padding:11px 12px;border-radius:18px;background:radial-gradient(ellipse at 12% 0,#704559,transparent 64%),linear-gradient(135deg,#3b2e48,#222e45);border:1px solid #965f6a;color:#ffdf9a;margin-bottom:12px}
+.wishBtn strong,.wishBtn small{display:block}
+.wishBtn strong{font-size:18px;line-height:1.18}
+.wishBtn small{font-size:13.5px;line-height:1.35;color:#eee0e6;margin-top:4px}
+.wishBadge{width:100%;display:block}
+.wishBtn>svg:last-child{width:16px}
+.wishSheet .sheet{max-height:calc(96dvh - var(--st));background:linear-gradient(140deg,#302a42,#152532 70%);scrollbar-width:none}
+.wishSheet .grab{position:absolute;left:18px;right:18px;background:none;z-index:1}
+.wishSheet .x{height:40px;width:40px;top:10px;right:10px;background:#191730bc;color:#fff1d7;border-radius:50%}
+.wishFrame{position:relative;margin:0 -18px}
+.wishFrame>span{position:absolute;top:13px;left:14px;font:700 11px var(--mono);letter-spacing:.07em;text-transform:uppercase;padding:6px 10px;border-radius:16px;background:#191730bd;color:#fff2ce}
+.wishScene{display:block;width:100%}
+.leafRail{display:grid;grid-template-columns:repeat(7,1fr);margin:8px 0 13px;background:linear-gradient(#736577,#736577) center/89% 2px no-repeat}
+.leafRail button{display:grid;place-items:center;height:44px;font-size:14px}
+.leafRail span{display:grid;place-items:center;border:1px solid currentColor;border-radius:50%;height:31px;width:31px;background:#262738;color:var(--leaf,#d4c8c9)}
+.leafRail svg{width:17px;height:17px}
+.leafRail [aria-current] span{outline:2px solid #ffcd80;outline-offset:3px}
+.leafRail button:disabled{opacity:1}
+.leafRail button:disabled span{color:#908b9b}
+.leaf0{--leaf:#ffd082}.leaf1{--leaf:#aff5bc}.leaf2{--leaf:#9adaff}
+.wishSheet h2{padding:0;font-size:26px;line-height:1.16;margin:5px 0 10px;color:#ffeed3}
+.wishLine,.wishAnswer,.wishFriend p{font-size:16px;line-height:1.45;color:#e8e6ef}
+.wishLine{margin-bottom:15px}
+.wishChoices{display:grid;gap:8px}
+.wishChoices button{display:grid;grid-template-columns:21px 1fr auto;align-items:center;gap:10px;min-height:52px;font-weight:600;border-radius:14px;padding:9px 12px;background:#324051;border:1px solid #566074}
+.wishChoices button:active{background:#4a5368}
+.wishChoices svg{width:21px;height:21px;color:var(--leaf)}
+.wishChoices small{color:var(--leaf);font-size:13px}
+.wishAnswer,.wishFriend,.trialCard{padding:14px;background:#141e2e;border:1px solid #574f61;border-radius:16px}
+.wishAnswer b,.wishFriend b{color:var(--leaf,#ffe2a3);display:block;margin-bottom:4px}
+.wishFriend{margin-top:12px;display:grid;grid-template-columns:29% 1fr;align-items:center;gap:14px;background:#343048}
+.wishFriend p{font-size:14px}
+.wishHint,.wishWait{color:#bacfd6;margin:13px 0;line-height:1.44}
+.wishHint b{display:block;color:#b5e6bf;margin-bottom:3px}
+.wishSheet .trailMore{margin:15px 0 0}
+.trialNow{font-size:17px;color:#ffe0ab}
+.trialCard{margin:14px 0;background:#1d3935;border-color:#39584e}
+.trialCard.over{background:#432b2b;border-color:#80483c}
+.trialCard b{font-size:25px;color:#b5f4c9;overflow-wrap:anywhere}
+.trialCard.over b{color:#ffbf9a}
+@media(prefers-reduced-motion:no-preference){
+ .wishLeaf{animation:wishOpen .57s ease-out}
+ .wishLights{animation:wishDrift 3.2s ease-in-out infinite alternate}
+ .budBlink{transform-box:fill-box;transform-origin:center;animation:campBlink 4.4s infinite}
+ .wishPet{animation:budLift 2.4s ease-in-out infinite alternate}
+}
+@keyframes wishOpen{from{transform:scale(.2) rotate(-14deg)}70%{transform:scale(1.09)}}
+@keyframes wishDrift{to{opacity:.25;transform:translateY(-12px)}}
+@keyframes budLift{to{transform:translateY(-3px)}}

@@ -1,5 +1,18 @@
 // The forest tab: the valley map, its overlay and the logbook panel underneath.
 
+import { miniature } from '../guardians.js';
+import { guardianName } from '../sky.js';
+import { expressTicket } from './express.js';
+import { dreamButton } from './dream.js';
+import { skyButton } from './sky.js';
+import { roadButton } from './road.js';
+import { trailButton } from './trail.js';
+import { play } from '../sound.js';
+import { goFerry, openWishes, wishButton, openPreview } from './wishes.js';
+import { friendName } from '../companion.js';
+import { gardenButton } from './garden.js';
+import { openCabin } from './cabin.js';
+import { campButton } from './companion.js';
 import { app } from '../app.js';
 import { createMap } from '../map.js';
 import { $, $$, bar } from '../ui.js';
@@ -17,16 +30,19 @@ export const getMap = () => map;
 export function initForest(handlers) {
   H = handlers;
   map = createMap($('#map'), {
+    onCompanion: () => H.companion?.(),
+    onTrail: () => H.trail?.(),
     onAnimal: id => H.species?.(id),
     onCover: c => H.cover?.(c),
     onScroll: updateZones,
   });
+  $('#skyWatch').onclick = () => H.sky?.(app.S.trail.sky.active);
   $('#gearBtn').innerHTML = ICON.gear;
   $('#gearBtn').onclick = () => H.settings?.();
   $('#lvChip').onclick = () => H.levels?.();
   $('#wxChip').onclick = () => H.health?.();
   // A ping about fresh tracks leads to the tracks. Any other ping opens the radio log.
-  $('#ping').onclick = () => { const act = pingAct; hidePing(); if (act === 'tracks' && app.S?.enc.active) H.track?.(); else H.tab?.('radio'); };
+  $('#ping').onclick = () => { const act = pingAct; hidePing(); if (act === 'trail') H.trail?.(); else if (act === 'tracks' && app.S?.enc.active) H.track?.(); else H.tab?.('radio'); };
   $('#zones').innerHTML = '<span class="win2"></span>' + ZONES.map(z => `<button data-z="${z.id}"><span class="paw">${ICON.paw}</span>${esc(z.name === 'Lookout ridge' ? 'Ridge' : z.name === 'Creek and lake' ? 'Lake' : z.name)}</button>`).join('');
   $$('#zones button').forEach(b => b.onclick = () => {
     const z = ZONES.find(x => x.id === b.dataset.z);
@@ -51,6 +67,7 @@ export function playGrowth(orders) {
     setTimeout(() => {
       releaseTrees(orders);
       map.growIn(visible);
+      play('grow', app.S?.settings.sound);
       setTimeout(resolve, 1300 + Math.min(visible.length, 12) * 120);
     }, 650);
   });
@@ -63,7 +80,16 @@ export function renderForest() {
   map.apply(M, S, { hold: [...hold] });
   map.setSnow(map.root.classList.contains('winter') && M.haze < 0.5);
   renderHud(M);
+  const watch = $('#skyWatch'), keeper = S.trail?.sky.active;
+  watch.hidden = keeper == null;
+  if (!watch.hidden && watch.dataset.keeper !== String(keeper)) {
+    watch.innerHTML = miniature(keeper);
+    watch.dataset.keeper = keeper;
+    watch.setAttribute('aria-label','Visit '+guardianName(keeper));
+  }
+  const expanded=$('#firstMore')?.open;
   $('#forestPanel').innerHTML = panelHTML(S, M);
+  if (expanded && $('#firstMore')) $('#firstMore').open=true;
   updateZones(map.view());
 }
 
@@ -82,13 +108,14 @@ function panelHTML(S, M) {
   const fmt = v => app.fmt(v);
   const over = M.safe < 0;
   const last = S.dispatches[0];
-  const demo = S.demo ? `<div class="radio" style="margin:0 0 16px"><div class="s">Demo valley</div><p>This valley runs on sample entries. Start your own whenever you're ready.</p><div class="acts" style="margin-top:10px"><button class="btn sm pri" data-act="own">Start my own forest</button></div></div>` : '';
+  const demo = S.demo ? `<div class="radio" style="margin:0 0 16px"><div class="s">Demo valley</div><p>This valley runs on sample entries. Changes disappear when you leave.</p><div class="acts" style="margin-top:10px"><button class="btn sm pri" data-act="own">${app.previous?'Return to my forest':'Start my own forest'}</button></div></div>` : '';
 
-  const today = `<div class="today${over ? ' over' : ''}">
+  const dailyCard = `<div class="today${over ? ' over' : ''}">
   <div>
     <div class="k"><i></i>${over ? "Over today's line by" : 'Safe to spend today'}</div>
     <div class="amt mono">${fmt(over ? -M.safe : M.safe)}</div>
     <div class="sub">${fmt(M.spentToday)} spent of a ${fmt(M.todayAllow)} line</div>
+    ${S.txns.length?`<button class="tryBtn" data-act="trial">Try an amount ${ICON.chev}</button>`:''}
   </div>
   <button class="streak" data-act="streak" aria-label="${M.streak} days under the line in a row"><b>${M.streak}</b><span>${M.streak === 1 ? 'day' : 'days'} under<br>the line</span></button>
 </div>`;
@@ -96,21 +123,23 @@ function panelHTML(S, M) {
   const radio = last ? `<button class="radiostrip" data-act="radio"><div class="st"><span>${stamp(last.t)}</span><span>Radio</span></div><p>${esc(last.text)}</p></button>` : '';
 
   const L = M.level, N = M.nextLevel;
+  const today=dailyCard+gardenButton(S,M,true);
   const growth = `<div class="blk">
   <div class="bh"><h3>Forest growth</h3><button class="link" data-act="levels">All levels</button></div>
   <div class="growth"><div class="lvl">${L.n}</div><div class="nm">${esc(L.name)}</div>
-  <div class="nx">${plural(M.trees, 'tree')} standing. ${N ? `${N.at - M.trees} more for the ${esc(N.name.toLowerCase())}.` : 'Every unlock is open.'}</div></div>
+  <div class="nx">${plural(M.trees, 'tree')} standing. ${N ? `${N.at - M.trees} more for the ${esc(N.name.toLowerCase())}.` : 'Your story continues beyond the summit.'}</div></div>
   ${bar(N ? (M.trees - L.at) / (N.at - L.at) : 1, 'sage')}
-  <div class="ways"><span><b>+1</b> each day under the line</span><span><b>+1</b> per ${fmt(M.treeUnit)} saved</span><span><b>+${TREES_PER_CLAIM}</b> per directive</span></div>
+  <div class="ways"><span><b>+1</b> each day under the line</span><span><b>+1</b> seed per ${fmt(M.treeUnit)} saved</span><span><b>+${TREES_PER_CLAIM}</b> seeds per directive</span></div>
+  <p class="fine">Nursery · ${plural(M.queued, 'seed')} waiting. One sprouts each day, plus overnight growth for staying under budget.</p>
 </div>`;
 
   const dirs = S.directives.map(d => {
     const e = evalDir(d, M, S, fmt);
     return `<div class="dir${e.done ? ' done' : ''}"><span class="di">${ICON[e.done ? 'check' : dirIcon(d.kind)]}</span><h4>${esc(e.title)}</h4><p>${esc(e.desc)}</p>
     <div>${bar(e.pct)}<div class="rw"><span>${esc(e.label)}</span><span>${e.done ? 'Done' : pct(clamp(e.pct))}</span></div></div>
-    ${e.done ? `<button class="btn sm pri" data-claim="${esc(d.id)}">${ICON.pine}Plant ${TREES_PER_CLAIM} trees</button>` : ''}</div>`;
+    ${e.done ? `<button class="btn sm pri" data-claim="${esc(d.id)}">${ICON.pine}Claim ${TREES_PER_CLAIM} seeds</button>` : ''}</div>`;
   }).join('');
-  const directives = `<div class="blk"><div class="bh"><h3>Field directives</h3><span class="aside">${TREES_PER_CLAIM} trees each</span></div><div class="checklist">${dirs}</div></div>`;
+  const directives = `<div class="blk"><div class="bh"><h3>Field directives</h3><span class="aside">${TREES_PER_CLAIM} seeds each</span></div><div class="checklist">${dirs}</div></div>`;
 
   const rp = clamp(M.reservePct);
   const nextMs = MILESTONES.find(ms => M.reservePct < ms.at);
@@ -139,7 +168,26 @@ function panelHTML(S, M) {
   const recent = `<div class="blk recent"><div class="bh"><h3>Recent entries</h3><button class="link" data-act="ledger">Ledger</button></div>
   ${recentTx.length ? recentTx.map(t => txRow(t, fmt, M.now, 'day')).join('') : '<p class="empty">Nothing logged yet. Tap the plus button and type something like "240 coffee".</p>'}</div>`;
 
-  return demo + today + radio + growth + directives + goal + month + recent;
+  const journeys = S.trail ? `<div class="journeys">${roadButton(S.trail,M)}${skyButton(S.trail,M)}${dreamButton(S.trail,M)}</div>` : '';
+  const boarding = S.trail ? expressTicket(S,M) : '';
+  if (S.view.guided && S.trail && !S.demo) {
+    const n=S.visitDays.length, first=!S.txns.length, friend=friendName(S.trail);
+    const tip=S.view.estimate ? '<button class="exampleBudget" data-act="settings">Sample budget · Set your own '+ICON.chev+'</button>' : '';
+    const intro=first ? `<div class="firstTask">
+      <h3>${friend} found a seed</h3>
+      <p>Log one expense or deposit to open the first chapter. Visit on seven days and your Wishing Tree will bring a new friend to camp.</p>
+      <button class="btn pri wide" data-act="log">${ICON.plus} Log my first entry</button></div>
+      <div class="campCard">${campButton(S.trail,M)}</div>` :
+      (over ? `<p class="seedNote">${ICON.Savings} ${friend} is staying close. Tomorrow is a fresh start.</p>` : '') +
+      wishButton(S) + trailButton(S,M);
+    const more=(body)=>`<details id="firstMore"><summary>${ICON.guide} Explore all features ${ICON.chev}</summary>${body}</details>`;
+    if (first) return tip+today+intro+more(trailButton(S,M,false) + boarding + journeys + goal + month + growth + directives);
+    if (n<7) return tip+today+intro+(n>=3?boarding:'')+(n>=5?journeys:'')+
+      more((n<3?boarding:'')+(n<5?journeys:'')+radio+growth+directives+goal+month)+recent;
+    return tip+today+intro+boarding+journeys+radio+growth+directives+goal+month+recent;
+  }
+  const tree=S.trail && !S.demo && (S.txns.length || S.trail.friend.leaves) ? wishButton(S) : '';
+  return demo + today + boarding + tree + trailButton(S,M) + journeys + radio + growth + directives + goal + month + recent;
 }
 
 function onPanelClick(e) {
@@ -150,8 +198,9 @@ function onPanelClick(e) {
   const a = e.target.closest('[data-act]');
   if (!a) return;
   ({
-    radio: () => H.tab?.('radio'), ledger: () => H.tab?.('ledger'), levels: () => H.levels?.(), save: () => H.log?.({ cat: 'Savings' }),
-    streak: () => H.health?.(), own: () => H.own?.(),
+    gardens: () => H.gardens?.(), trial: openPreview, cabin: openCabin, ferry: goFerry, wish: openWishes, log: () => H.log?.(), settings: () => H.settings?.(), radio: () => H.tab?.('radio'), ledger: () => H.tab?.('ledger'), levels: () => H.levels?.(), save: () => H.log?.({ cat: 'Savings' }),
+    express: () => H.express?.(), goalPlan: () => H.goalPlan?.(),
+    dream: () => H.dream?.(), sky: () => H.sky?.(), road: () => H.road?.(), companion: () => H.companion?.(), trail: () => H.trail?.(), streak: () => H.health?.(), own: () => H.own?.(),
   })[a.dataset.act]?.();
 }
 

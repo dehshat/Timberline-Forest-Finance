@@ -50,7 +50,7 @@ export const ICON = {
 };
 
 /* ---------- forest levels ---------- */
-// Trees come from: one per day under the line, one per 2% of the goal saved, three per directive.
+// Days under the line plant trees. Savings and directives feed the nursery.
 export const LEVELS = [
   { n: 1, at: 0, id: 'burn', name: 'The burn', desc: 'Charred ground and stumps. Everything grows from here.' },
   { n: 2, at: 5, id: 'lantern', name: 'Tower lantern', desc: 'A light in the lookout window.', line: 'Lit the lantern in the tower. You can see it from the valley now.' },
@@ -63,7 +63,7 @@ export const LEVELS = [
   { n: 9, at: 90, id: 'lanterns', name: 'Trail lanterns', desc: 'Lanterns along the trail after dark.', line: 'Hung lanterns along the trail. The valley has lights at night again.' },
   { n: 10, at: 110, id: 'spring', name: 'Hot spring', desc: 'A steaming pool below the summit.', line: 'Found the old hot spring below the summit. Still warm.' },
   { n: 11, at: 135, id: 'fireflies', name: 'Firefly hollow', desc: 'A fern hollow that fills with fireflies at dusk.', line: 'Fireflies in the hollow tonight. More than I can count.' },
-  { n: 12, at: 165, id: 'hut', name: 'Summit hut', desc: 'A stone hut on the summit trail.', line: 'Stone hut on the summit trail is roofed. That was the last of it.' },
+  { n: 12, at: 165, id: 'hut', name: 'Summit hut', desc: 'A stone hut on the summit trail.', line: 'Stone hut on the summit trail is roofed. The trail continues on the other side.' },
 ];
 export const TREE_SLOTS = 200;
 

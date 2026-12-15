@@ -1,8 +1,13 @@
 // First run: a short welcome, then the budget and goal that set the daily line.
 
 import { $, $$, toast } from './ui.js';
-import { esc, toINR, SYM } from './util.js';
+import { toINR, SYM } from './util.js';
 import { ICON } from './catalog.js';
+import { picker, bindPicker } from './screens/trail.js';
+import { partner } from './partner-art.js';
+import { STARTERS } from './companion.js';
+import { nameSheet } from './screens/wishes.js';
+import { importBackup } from './screens/privacy.js';
 import { pine } from './art.js';
 
 const DEFAULTS = { INR: [30000, 50000], USD: [2000, 3000], EUR: [1800, 2500] };
@@ -24,82 +29,116 @@ function scene() {
 <g fill="#0c1814"><path d="M0 268L120 258L230 266L400 256V300H0Z"/>
 <path d="M192 262L197 180H211L216 262H210L206 196H202L198 262Z"/><path d="M190 180H218V176H190Z"/><path d="M193 176V158H215V176Z"/><path d="M187 159L204 146L221 159Z"/></g>
 <rect x="196" y="162" width="16" height="8" fill="#ffd27a"/>
+<path fill="#1b3530" d="M0 244Q70 219 162 252T400 239V300H0Z"/>
+<path fill="#2a4a3a" d="M0 265Q211 238 400 267V300H0Z"/>
+<g transform="translate(83 189) scale(.85)">${partner('pika')}</g>
+<g transform="translate(238 190) scale(.85)">${partner('kingfisher')}</g>
+<g transform="translate(149 167) scale(1.09)">${partner('marten')}</g>
+<g fill="#ffe799">${[23,60,77,112,146,246,297,341,370].map((x,i)=>`<circle class="glint" cx="${x}" cy="${180+(i*37)%90}" r="${i%3+1}" style="animation-delay:-${i*.35}s"/>`).join('')}</g>
 </svg>`;
 }
 
-export function showOnboarding({ onStart, onDemo }) {
-  const el = $('#onboard');
-  el.hidden = false;
+export function showOnboarding({onStart,onDemo}) {
+  const el=$('#onboard');
+  const nicknames={};
+  let cur='INR', starter=null, sound=true, draft={};
+  el.hidden=false;
+  el.style.zIndex='50';
   document.body.classList.add('lock');
-  welcome();
-
+  function screen(html) {
+    el.innerHTML=html;
+    el.scrollTop=0;
+    const heading=$('h1,h2',el);
+    heading.tabIndex=-1;
+    heading.focus({preventScroll:true});
+  }
   function welcome() {
-    el.innerHTML = `<div class="scene">${scene()}</div><div class="body">
-<h1>Grow back the valley</h1>
-<p class="lead">A fire went through this valley a few years ago, and you're the new lookout. Spend less than you planned and save what you can, and the forest grows back. The wildlife follows.</p>
-<div class="steps">
-  <div><i>${ICON.ledger}</i><span>Log spending like a note: "240 coffee".</span></div>
-  <div><i>${ICON.pine}</i><span>Finish a day under your daily line and a sapling goes in overnight.</span></div>
-  <div><i>${ICON.paw}</i><span>Twelve species move back as your habits settle. Some dash across the map, so follow the tracks.</span></div>
-</div>
-<div class="cta"><button class="btn pri" id="obStart">Start my forest</button><button class="btn gh" id="obDemo">Look around a demo valley</button></div>
-<p class="priv">${ICON.lock}<span>Everything stays on this phone. No account and no network.</span></p>
-</div>`;
-    $('#obStart', el).onclick = setup;
-    $('#obDemo', el).onclick = () => { hide(); onDemo(); };
-    el.scrollTop = 0;
+    screen(`<div class="scene">${scene()}</div><div class="body firstLight">
+      <div class="trailLabel">Timberline</div>
+      <h1>A forest of your own</h1>
+      <p class="lead">A fire swept through this valley. Pick a friend to help you bring it back. Days within budget grow trees, and savings bring wildlife home.</p>
+      <div class="cta"><button class="btn pri" id="obStart">Meet your companions ${ICON.chev}</button>
+      <div class="g2"><button class="btn gh" id="obDemo">Try a demo</button><button class="btn gh" id="obRestore">Restore backup</button></div></div>
+      <p class="priv">${ICON.lock} Offline on your device. No sign-in.</p></div>`);
+    $('#obStart').onclick=choose;
+    $('#obDemo').onclick=()=>{hide();onDemo();};
+    $('#obRestore').onclick=importBackup;
   }
-
+  function choose() {
+    screen(`<div class="body choose"><button class="link" id="obBack">‹ Back</button>
+      ${picker(true)}
+      <button class="toggle" role="switch" id="obSound" aria-checked="${sound}"><span>Sound effects</span><span class="sw2"></span></button></div>`);
+    $('#obBack').onclick=welcome;
+    $('#obSound').onclick=e=>{sound=!sound;e.currentTarget.setAttribute('aria-checked',String(sound));};
+    bindPicker(el,id=>{starter=id;setup();},()=>sound);
+    if (starter) $('button[data-starter="'+starter+'"]',el).click();
+  }
   function setup() {
-    let cur = 'INR';
-    el.innerHTML = `<div class="body" style="margin-top:0;padding-top:calc(var(--st) + 28px);border-radius:0">
-<button class="link" id="obBack" style="display:inline-flex;align-items:center;gap:4px;margin:0 0 14px -4px">${ICON.back.replace('<svg', '<svg width="18" height="18"')}Back</button>
-<h1>Set your lines</h1>
-<p class="lead">Your monthly budget sets the daily line. Change either of these later in settings.</p>
-<div class="fl" style="margin-top:20px">Currency</div>
-<div class="seg3" id="obCur">${['INR', 'USD', 'EUR'].map(c => `<button data-c="${c}" class="${c === cur ? 'on' : ''}" aria-pressed="${c === cur}">${SYM[c]} ${c}</button>`).join('')}</div>
-<label class="fld"><span id="obBL">Monthly budget</span><input id="obBudget" inputmode="decimal" autocomplete="off"></label>
-<label class="fld"><span>Savings goal</span><input id="obGoal" maxlength="28" value="Reserve fund"></label>
-<label class="fld"><span id="obTL">Goal amount</span><input id="obTarget" inputmode="decimal" autocomplete="off"></label>
-<label class="fld"><span id="obSL">Already saved toward it (optional)</span><input id="obSaved" inputmode="decimal" autocomplete="off" placeholder="0"></label>
-<div class="cta"><button class="btn pri" id="obGo">Start my forest</button></div>
-<p class="priv">${ICON.lock}<span>These numbers never leave this phone.</span></p>
-</div>`;
-    const sync = () => {
-      const [b, t] = DEFAULTS[cur];
-      $('#obBudget', el).placeholder = b.toLocaleString('en-US');
-      $('#obTarget', el).placeholder = t.toLocaleString('en-US');
-      $('#obBL', el).textContent = `Monthly budget (${SYM[cur]})`;
-      $('#obTL', el).textContent = `Goal amount (${SYM[cur]})`;
-      $('#obSL', el).textContent = `Already saved toward it (${SYM[cur]}, optional)`;
-    };
-    sync();
-    $$('#obCur button', el).forEach(b => b.onclick = () => {
-      cur = b.dataset.c;
-      $$('#obCur button', el).forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); });
-      sync();
+    const friend=STARTERS[starter].name;
+    screen(`<div class="body choose">
+      <button class="link" id="obEdit">‹ Change companion</button>
+      <div class="obFriend"><svg viewBox="0 0 96 96" aria-hidden="true">${partner(starter)}</svg>
+      <div><button class="nameBtn" id="obName">${nicknames[starter]||friend} · Rename ${ICON.chev}</button><h1>One number to start</h1></div></div>
+      <p class="lead">How much do you want to spend this month? We’ll show what’s left for today.</p>
+      <div class="seg3" id="obCur">${Object.keys(DEFAULTS).map(c=>`<button data-c="${c}">${SYM[c]} ${c}</button>`).join('')}</div>
+      <label class="fld"><span>Monthly spending budget</span><input id="obBudget" inputmode="decimal" autocomplete="off"></label>
+      <details class="trailMore" id="obMore"><summary>Add a savings goal · optional</summary>
+        <label class="fld"><span>Goal name</span><input id="obGoal" maxlength="28" placeholder="Reserve fund"></label>
+        <label class="fld"><span>Goal amount</span><input id="obTarget" inputmode="decimal"></label>
+        <label class="fld"><span>Already saved</span><input id="obSaved" inputmode="decimal" placeholder="0"></label>
+      </details>
+      <div class="cta"><button class="btn pri" id="obGo">Enter the forest</button>
+        <button class="btn gh" id="obLater">Set my budget later</button></div>
+      <p class="fine" id="obHint"></p></div>`);
+    $('#obName').onclick=()=>nameSheet(starter,nicknames[starter],name=>{
+      nicknames[starter]=name;
+      $('#obName').innerHTML=(name||friend)+' · Rename '+ICON.chev;
     });
-    $('#obBack', el).onclick = welcome;
-    $('#obGo', el).onclick = () => {
-      const n = id => { const v = $(id, el).value.trim(); return v ? parseFloat(v.replace(/[,\s]/g, '')) : NaN; };
-      const [db, dt] = DEFAULTS[cur];
-      const budget = isNaN(n('#obBudget')) ? db : n('#obBudget');
-      const target = isNaN(n('#obTarget')) ? dt : n('#obTarget');
-      const saved = isNaN(n('#obSaved')) ? 0 : n('#obSaved');
-      if (!(budget > 0) || !(target > 0) || saved < 0) { toast('Budget and goal need amounts above zero.'); return; }
-      // Read every field before hide() clears the markup.
-      const goalName = $('#obGoal', el).value.trim() || 'Reserve fund';
-      hide();
-      onStart({ currency: cur, budget: toINR(budget, cur), goalName, goalTarget: toINR(target, cur), saved: toINR(saved, cur) });
+    const fields=['obBudget','obGoal','obTarget','obSaved'];
+    for (const k of fields) $('#'+k).value=draft[k] || '';
+    $('#obMore').open=!!draft.open;
+    $('#obEdit').onclick=()=>{
+      for (const k of fields) draft[k]=$('#'+k).value;
+      draft.open=$('#obMore').open;
+      choose();
     };
-    el.scrollTop = 0;
+    const sync=()=>{
+      for (const b of $$('#obCur button')) {
+        b.classList.toggle('on',b.dataset.c===cur);
+        b.setAttribute('aria-pressed',String(b.dataset.c===cur));
+      }
+      const [b,t]=DEFAULTS[cur], money=n=>SYM[cur]+n.toLocaleString('en-US');
+      $('#obBudget').placeholder='e.g. '+money(b);
+      $('#obTarget').placeholder=money(t);
+      $('#obHint').textContent='If you skip, we’ll use a sample budget of '+money(b)+'. The starter goal is '+money(t)+'. Change both anytime in Settings.';
+    };
+    $$('#obCur button').forEach(b=>b.onclick=()=>{cur=b.dataset.c;sync();});
+    sync();
+    function finish(later) {
+      const number=(id,fallback)=>{
+        const text=$(id).value.trim().replace(/[,\s]/g,'');
+        return !text ? fallback : /^\d+(\.\d{1,2})?$/.test(text) ? Number(text) : NaN;
+      };
+      const [b,t]=DEFAULTS[cur], budget=later?b:number('#obBudget',NaN);
+      const target=number('#obTarget',t), saved=number('#obSaved',0);
+      if (!(budget>0 && budget<1e12)) {toast('Enter a monthly budget or choose to set it later.');return;}
+      if (!(target>0 && target<1e12 && saved>=0 && saved<1e12)) {
+        $('#obMore').open=true;
+        toast('Check the goal amount and savings.');return;
+      }
+      const goalName=$('#obGoal').value.trim() || 'Reserve fund';
+      hide();
+      onStart({currency:cur, budget:toINR(budget,cur),goalName,goalTarget:toINR(target,cur),
+        saved:toINR(saved,cur), starter,sound,nickname:nicknames[starter],estimate:later});
+    }
+    $('#obGo').onclick=()=>finish(false);
+    $('#obLater').onclick=()=>finish(true);
   }
-
   function hide() {
-    el.hidden = true;
-    el.innerHTML = '';
+    el.hidden=true;
+    el.innerHTML='';
     document.body.classList.remove('lock');
   }
+  welcome();
 }
-export const onboardingOpen = () => !$('#onboard').hidden;
-export { esc };
+export const onboardingOpen=()=>!$('#onboard').hidden;

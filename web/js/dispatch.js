@@ -20,7 +20,7 @@ export function candidates(m, S, fmt) {
   if (m.lateFood.length) C.push(`Delivery scooter on the switchbacks at ${hhmm(m.lateFood[0].ts)}. The heron won't land while those are running.`);
   if (m.spentToday > m.todayAllow && m.spentToday > 0) C.push(`Today is ${fmt(m.spentToday - m.todayAllow)} past the line. Smoke on the north slope, nothing a quiet tomorrow won't clear.`);
   if (m.big[0]) C.push(`${fmt(m.big[0].amount)} on ${m.big[0].note} came through the valley. Dry brush is showing on the south slope.`);
-  if (m.lastSave && m.now - m.lastSave.ts < 2 * DAY) C.push(`${S.goal.name} is at ${pct(m.reservePct)}. The last deposit put saplings in by the creek.`);
+  if (m.lastSave && m.now - m.lastSave.ts < 2 * DAY) C.push(`${S.goal.name} is at ${pct(m.reservePct)}. Every deposit counts toward the next seed.`);
   if (m.nextLevel && m.nextLevel.at - m.trees <= 3) {
     const n = m.nextLevel.at - m.trees;
     C.push(`${cap1(word(n))} more ${n === 1 ? 'tree' : 'trees'} to level ${m.nextLevel.n}. ${m.nextLevel.name} comes after that.`);
@@ -77,6 +77,7 @@ export function morningReport(m, S, fmt, { newTrees = 0, arrivals = [], departur
   if (yesterday) rows.push({ k: 'Yesterday', ...yesterday });
   rows.push({ k: 'Overnight', text: newTrees ? `${cap1(word(newTrees))} ${newTrees === 1 ? 'sapling' : 'saplings'} went in.` : 'Nothing new went in.', tone: newTrees ? 'good' : 'mute' });
   rows.push({ k: 'Today', text: `Your line is ${fmt(m.todayAllow)}.`, tone: 'plain' });
+  if (S.trail && m.chapters > S.trail.count) rows.push({ k: 'Echo Trail', text: `Chapter ${S.trail.count + 1} is ready on the ridge.`, tone: 'good' });
   if (arrivals.length) rows.push({ k: 'Moved in', text: `${nameList(arrivals)}.`, tone: 'good' });
   if (departures.length) rows.push({ k: 'Moved off', text: `${nameList(departures)}, for now.`, tone: 'warn' });
   // The first open of the day can come at any hour, so the greeting follows the clock.

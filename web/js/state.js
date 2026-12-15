@@ -2,6 +2,8 @@
 // Amounts are stored in rupees (INR) and converted for display.
 
 import { DAY, uid, sod, addDays, rng, clamp } from './util.js';
+import { labelEntry } from './garden.js';
+import { newTrail, restoreTrail } from './ai/trail.js';
 
 export const KEY = 'timberline.v2';
 const LEGACY_KEY = 'timberline.v1';
@@ -22,6 +24,8 @@ export function baseState(o = {}) {
     ledgerStart: sod(now),
     dayOffset: 0,
     demo: false,
+    trail: null,
+    nurseryStart: null,
     txns: [],
     visitDays: [sod(now)],
     directives: [],
@@ -34,7 +38,7 @@ export function baseState(o = {}) {
     chat: [],
     inbox: [],
     view: { lastVisit: now, trees: 0, level: 1, reportDay: 0, scrollX: null, seenPatches: 0 },
-    settings: { sky: 'live', reminder: { on: false, time: '20:30' }, haptics: true },
+    settings: { sky: 'live', reminder: { on: false, time: '20:30' }, haptics: true, sound: true },
   };
 }
 export const treeUnitFor = (target, budget) => Math.max(1, Math.round(Math.max(target / 50, budget / 60)));
@@ -46,28 +50,70 @@ export function markVisit(S, now) {
   if (!S.visitDays.includes(d)) {
     S.visitDays.push(d);
     S.visitDays.sort((a, b) => a - b);
-    if (S.visitDays.length > 800) S.visitDays.splice(0, S.visitDays.length - 800);
+    // Completed days contribute to lifetime chapters. Keep one timestamp per day.
   }
 }
 
 /* ---------- persistence ---------- */
 // Some webviews and sandboxed frames throw on the localStorage getter itself.
 const local = () => { try { return globalThis.localStorage || null; } catch (e) { return null; } };
-export function load(storage = local()) {
+// Android keeps the snapshot in an authenticated, device-encrypted file.
+// The old WebView copy is retired only after a verified write succeeds.
+function backend() {
+  const N=globalThis.TimberlineNative, legacy=local();
+  if (!N?.readLedger) return legacy;
+  function retire() {
+    legacy?.removeItem(KEY);
+    legacy?.removeItem(LEGACY_KEY);
+  }
+  return {
+    verifiedWrite: true,
+    getItem(key) {
+      const text=N.readLedger();
+      if (text==null) throw new Error('Could not open the encrypted ledger');
+      if (text) return key===KEY ? text : null;
+      if (!legacy) throw new Error('Could not check for a previous ledger');
+      return legacy.getItem(key);
+    },
+    setItem(key,text) {
+      if (!N.saveLedger(text)) throw new Error('Write failed');
+      retire();
+    },
+    removeItem(key) {
+      retire();
+      if (key===KEY && !N.eraseLedger()) throw new Error('Erase failed');
+    },
+  };
+}
+
+export function readSnapshot(storage=backend()) {
   try {
-    const raw = storage?.getItem(KEY);
-    if (raw) { const s = normalize(JSON.parse(raw)); if (s) return s; }
-    const old = storage?.getItem(LEGACY_KEY);
-    if (old) { const s = migrateV1(JSON.parse(old)); if (s) return s; }
-  } catch (e) { /* fall through to a fresh start */ }
-  return null;
+    if (!storage) throw new Error('No storage');
+    const raw=storage.getItem(KEY);
+    if (raw!=null) {
+      const state=normalize(JSON.parse(raw));
+      return state ? {state} : {error:true};
+    }
+    const old=storage.getItem(LEGACY_KEY);
+    return {state:old ? migrateV1(JSON.parse(old)) : null};
+  } catch { return {error:true}; }
 }
-export function save(S, storage = local()) {
+export function load(storage=backend()) { return readSnapshot(storage).state ?? null; }
+export function save(S, storage=backend()) {
   if (!storage) return false;
-  try { storage.setItem(KEY, JSON.stringify(S)); return true; } catch (e) { return false; }
+  try {
+    const raw=JSON.stringify(S);
+    storage.setItem(KEY,raw);
+    return storage.verifiedWrite===true || storage.getItem(KEY)===raw;
+  } catch { return false; }
 }
-export function clearAll(storage = local()) {
-  try { storage?.removeItem(KEY); storage?.removeItem(LEGACY_KEY); } catch (e) { /* ignore */ }
+export function clearAll(storage=backend()) {
+  if (!storage) return false;
+  try {
+    storage.removeItem(LEGACY_KEY);
+    storage.removeItem(KEY);
+    return !storage.getItem(KEY) && !storage.getItem(LEGACY_KEY);
+  } catch { return false; }
 }
 
 // Fills any fields a stored state is missing, so older saves keep working.
@@ -77,8 +123,11 @@ export function normalize(s) {
   for (const k of Object.keys(b)) if (s[k] === undefined) s[k] = b[k];
   s.view = { ...b.view, ...s.view };
   s.settings = { ...b.settings, ...s.settings, reminder: { ...b.settings.reminder, ...(s.settings?.reminder || {}) } };
+  s.trail = restoreTrail(s.trail);
+  s.nurseryStart ??= Date.now();
   s.enc = { ...b.enc, ...s.enc };
   s.txns = s.txns.filter(t => t && isFinite(t.ts) && isFinite(t.amount) && t.amount > 0);
+  for(const t of s.txns) if('pocket' in t) labelEntry(s,t,t.pocket);
   return s;
 }
 
@@ -90,6 +139,7 @@ export function migrateV1(o) {
   const now = Date.now();
   const S = baseState({ now, currency: o.currency, budget: o.budget, goalName: o.goal?.name, goalTarget: o.goal?.target, saved: o.reserveBase });
   S.txns = own.map(t => ({ id: t.id || uid(), ts: t.ts, amount: t.amount, type: t.type, category: t.category, note: t.note, source: t.source || 'text' }));
+  S.nurseryStart = now;
   S.ledgerStart = sod(Math.min(o.ledgerStart || now, ...S.txns.map(t => t.ts)));
   S.visitDays = [...new Set(S.txns.map(t => sod(t.ts)).concat(sod(now)))].sort((a, b) => a - b);
   S.seen = { ...(o.seen || {}) };
@@ -111,8 +161,10 @@ export function importJSON(text) {
 }
 
 /* ---------- new forest ---------- */
-export function newForest({ currency = 'INR', budget, goalName, goalTarget, saved = 0, now = Date.now() }) {
+export function newForest({ currency = 'INR', budget, goalName, goalTarget, saved = 0, starter, now = Date.now() }) {
   const S = baseState({ now, currency, budget, goalName, goalTarget, saved });
+  S.trail = newTrail(starter);
+  S.nurseryStart = now;
   S.view.reportDay = sod(now); // no morning report on the very first open
   return S;
 }
@@ -192,6 +244,8 @@ export function demoState(kind = 'demo', now = Date.now(), currency = 'INR') {
   };
   const S = baseState({ now, currency, budget: 30000, goalName: 'Reserve fund', goalTarget: 50000, saved: D.base });
   S.demo = kind;
+  S.nurseryStart = now;
+  S.trail = newTrail('pika', D.seed);
   S.ledgerStart = addDays(t0, -(days - 1));
   const rows = [];
   [...D.plan].forEach((mode, i) => rows.push(...dayRows(R, days - 1 - i, mode)));

@@ -13,16 +13,19 @@ val signingProps = Properties().apply {
 fun signingValue(key: String, env: String): String? = signingProps.getProperty(key) ?: System.getenv(env)
 val storePath = signingValue("storeFile", "TIMBERLINE_KEYSTORE")
 
+val previewBuild = providers.gradleProperty("timberlinePreview").orNull == "true"
+
 android {
     namespace = "io.github.dehshat.timberline"
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "io.github.dehshat.timberline"
+        applicationId = if (previewBuild) "io.github.dehshat.timberline.trail" else "io.github.dehshat.timberline"
+        manifestPlaceholders["launcherTitle"] = if (previewBuild) "Timberline Trail" else "@string/app_name"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 13
+        versionName = "2.5.0"
     }
 
     signingConfigs {

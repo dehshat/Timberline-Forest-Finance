@@ -1,5 +1,7 @@
 // Every bottom sheet in the app. Screens call these; main.js passes in navigation handlers.
 
+import { pockets } from './garden.js';
+import { play } from './sound.js';
 import { app, updateEntry, removeEntry, restoreEntry, setBudgetGoal, setCurrency, commit, saveNow, parseMoneyInput, setState } from './app.js';
 import { sheet, confirmSheet, toast, closeAll, $, $$, bar } from './ui.js';
 import { esc, toINR, fromINR, PRESETS, SYM, RATE, hhmm, dstr, dlong, pct, plural, clamp, addDays, sod } from './util.js';
@@ -7,8 +9,8 @@ import { ICON, CHIP_CATS, COLOR, LEVELS, MILESTONES, ZONES, COVERS } from './cat
 import { SPX, artSVG } from './species.js';
 import { PATCHES } from './patches.js';
 import { parseEntry, parseBankText } from './parse.js';
-import { exportJSON, importJSON } from './state.js';
-import { saveTextFile, openTextFile, setReminder, canRemind, appVersion } from './native.js';
+import { bindPrivacy, privacyControls, exportBackup, importBackup } from './screens/privacy.js';
+import { setReminder, canRemind, appVersion } from './native.js';
 import { REMINDER, foundLine, scoutLine, COVER_NAMES } from './dispatch.js';
 import { healthWord } from './model.js';
 import { pine } from './art.js';
@@ -41,7 +43,12 @@ export function readLogInput(text, force, S) {
   return { ...p, inr: toINR(p.amount, S.currency) };
 }
 
-export function openLog({ text = '', cat = null, source = 'text' } = {}) {
+function pocketField(S,id) {
+  if(!pockets(S).length) return '';
+  const opts=pockets(S).map(p=>`<option value="${p.id}" ${id===p.id?'selected':''}>${esc(p.name)}</option>`).join('');
+  return `<label class="pgField" hidden><span>Pocket Garden · optional</span><select data-pocket><option value="">Unassigned savings</option>${opts}</select></label>`;
+}
+export function openLog({ text = '', cat = null, source = 'text', pocket=null } = {}) {
   const S = app.S, cur = S.currency;
   let force = cat, parsed = null;
   const chips = CHIP_CATS.map(c => `<button class="chip" data-c="${c}" style="--c:${COLOR[c]}" aria-pressed="false"><span class="ci">${ICON[c]}</span>${c}</button>`).join('');
@@ -49,6 +56,7 @@ export function openLog({ text = '', cat = null, source = 'text' } = {}) {
   sheet(`<h2>${cat === 'Savings' ? 'Add savings' : 'Log an entry'}</h2>
 <div class="qrow"><input class="qin" id="qin" type="text" enterkeyhint="done" autocomplete="off" maxlength="400" placeholder="${cat === 'Savings' ? '500 saved' : '240 coffee'}" aria-label="Amount and note" autofocus value="${esc(text)}"><button class="btn pri" id="qgo" disabled>Log</button></div>
 <div class="prev" id="qprev" aria-live="polite"></div>
+${pocketField(S,pocket)}
 <div class="fl">Category</div>
 <div class="chips">${chips}</div>
 <div class="amts">${presets}</div>
@@ -57,6 +65,8 @@ export function openLog({ text = '', cat = null, source = 'text' } = {}) {
     function update() {
       parsed = readLogInput(inp.value, force, S);
       const shown = parsed?.valid ? parsed.category : force;
+      const field=$('.pgField',api.el);
+      if(field) field.hidden=shown!=='Savings';
       $$('.chip', api.el).forEach(b => { const on = b.dataset.c === shown; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(b.dataset.c === force)); });
       go.disabled = !parsed?.valid;
       if (!inp.value.trim()) prev.innerHTML = '<span>Type an amount and what it was for.</span>';
@@ -65,8 +75,8 @@ export function openLog({ text = '', cat = null, source = 'text' } = {}) {
       else prev.innerHTML = `<span class="p mono">${fmt(parsed.inr)}</span><span class="p ${parsed.type === 'saving' ? 't-sv' : 't-ex'}">${ICON[parsed.category]}${parsed.type === 'saving' ? 'Savings' : esc(parsed.category)}</span><span class="p">${esc(parsed.note)}</span>`;
     }
     function doLog() {
-      if (!parsed?.valid) return;
-      const e = { amount: parsed.inr, type: parsed.type, category: parsed.category, note: parsed.note };
+      if (!parsed?.valid || api.closed || S!==app.S) return;
+      const e = { pocket:$('[data-pocket]',api.el)?.value, amount: parsed.inr, type: parsed.type, category: parsed.category, note: parsed.note };
       api.close();
       H.logged?.(e, parsed.bank ? 'shared' : source);
     }
@@ -93,15 +103,21 @@ export function openEntry(id) {
   sheet(`<h2>${esc(t.note)}</h2><p class="sd">${dlong(t.ts)} at ${hhmm(t.ts)}${t.source === 'shared' ? ', from a shared message' : t.source === 'radio' ? ', logged on the radio' : ''}</p>
 <label class="fld"><span>Amount (${SYM[cur]})</span><input id="eAmt" inputmode="decimal" value="${num(fromINR(t.amount, cur))}"></label>
 <label class="fld"><span>Note</span><input id="eNote" maxlength="40" value="${esc(t.note)}"></label>
+${pocketField(S,t.pocket)}
 <div class="fl">Category</div><div class="chips">${chips}</div>
 <div class="g2"><button class="btn dg" id="eDel">${ICON.trash}Delete</button><button class="btn pri" id="eSave">Save changes</button></div>`, api => {
-    $$('.chip', api.el).forEach(b => b.onclick = () => { cat = b.dataset.c; $$('.chip', api.el).forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); }); });
+    const field=$('.pgField',api.el);
+    if(field) field.hidden=cat!=='Savings';
+    $$('.chip', api.el).forEach(b => b.onclick = () => { cat = b.dataset.c; if(field) field.hidden=cat!=='Savings'; $$('.chip', api.el).forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); }); });
     $('#eSave', api.el).onclick = () => {
-      const amount = parseMoneyInput($('#eAmt', api.el).value, cur);
+      const field = $('#eAmt', api.el);
+      // Reassigning a deposit must not round-trip it through a display currency.
+      const amount = field.value === field.defaultValue ? t.amount : parseMoneyInput(field.value, cur);
       if (!(amount > 0)) { toast('Enter an amount above zero.'); return; }
       const note = $('#eNote', api.el).value.trim().slice(0, 40) || cat;
+      const pocket = $('[data-pocket]',api.el)?.value;
       api.close();
-      updateEntry(id, { amount, note, category: cat });
+      updateEntry(id, { amount, note, category: cat, pocket });
       toast('Entry updated.');
     };
     $('#eDel', api.el).onclick = () => {
@@ -116,7 +132,8 @@ export function openEntry(id) {
 export function openSettings() {
   const S = app.S, cur = S.currency, rem = S.settings.reminder;
   const money = v => num(fromINR(v, cur));
-  const remOk = canRemind();
+  const remOk = !S.demo && canRemind();
+  let cleanup;
   sheet(`<h2>Settings</h2>
 <div class="sh3" style="margin-top:16px">Budget and goal</div>
 <label class="fld"><span>Monthly budget (${SYM[cur]})</span><input id="sBudget" inputmode="decimal" value="${money(S.budget)}"></label>
@@ -135,29 +152,31 @@ export function openSettings() {
 <div class="hr"></div>
 <button class="toggle" role="switch" id="sRem" aria-checked="${!!rem.on && remOk}" ${remOk ? '' : 'disabled'}><span>Evening check-in<br><span class="small">${remOk ? 'One quiet notification a day' : 'Available in the Android app'}</span></span><span class="sw2"></span></button>
 ${remOk ? `<label class="fld"><span>Time</span><input id="sTime" type="time" value="${esc(rem.time)}"></label>` : ''}
-<button class="toggle" role="switch" id="sHap" aria-checked="${!!S.settings.haptics}"><span>Vibrate on taps</span><span class="sw2"></span></button>
+<button class="toggle" role="switch" id="sSound" aria-checked="${!!S.settings.sound}"><span>Sound effects</span><span class="sw2"></span></button>
+<button class="toggle" role="switch" id="sHap"  aria-checked="${!!S.settings.haptics}"><span>Vibrate on taps</span><span class="sw2"></span></button>
 <div class="hr"></div>
-<div class="sh3">Backup</div>
+${S.demo ? '<p class="fine">Demo entries are temporary. Return to your forest to manage backups.</p>' : `${privacyControls()}<div class="sh3">Encrypted backup</div>
 <p class="fine">Your ledger lives only on this phone. Export a file to keep a copy or to move to a new phone.</p>
-<div class="g2"><button class="btn gh" id="sExp">${ICON.download}Export</button><button class="btn gh" id="sImp">${ICON.upload}Import</button></div>
+<div class="g2"><button class="btn gh" id="sExp">${ICON.download}Export</button><button class="btn gh" id="sImp">${ICON.upload}Import</button></div>`}
 <div class="hr"></div>
 <div class="sh3">Demo valleys</div>
-<p class="fine">Sample ledgers to look around with. Loading one replaces what is on this phone, so export first if you have real entries.</p>
+<p class="fine">Explore with sample entries. Changes in a demo disappear when you leave it. Your personal ledger stays separate.</p>
 <div class="g2" style="grid-template-columns:repeat(3,minmax(0,1fr))"><button class="btn gh" data-demo="demo">Growing</button><button class="btn gh" data-demo="thriving">Thriving</button><button class="btn gh" data-demo="hazy">Hazy</button></div>
 ${S.demo ? `<button class="btn gh wide" id="sSkip" style="margin-top:8px">${ICON.sun}Skip ahead one day</button><p class="fine">Moves the demo forward a day: overnight growth, the daily report and any wildlife moving in or out.</p>` : ''}
 <div class="hr"></div>
 <div class="sh3">Privacy</div>
 <p class="fine">Timberline has no account, no analytics and no network access. Your entries, the forest and the Lookout's language model all stay on this phone.</p>
-<div class="kv"><span>Version</span><b>${esc(appVersion() === 'web' ? '1.0.0 (web)' : appVersion())}</b><span>Fonts</span><b>Barlow and Space Mono, SIL Open Font License</b></div>
-<button class="btn dg wide" id="sErase" style="margin-top:20px">${ICON.trash}Erase all data</button>`, api => {
+<div class="kv"><span>Version</span><b>${esc(appVersion() === 'web' ? '2.5.0 (web)' : appVersion())}</b><span>Fonts</span><b>Barlow and Space Mono, SIL Open Font License</b></div>
+<button ${S.demo?"hidden":""} class="btn dg wide" id="sErase" style="margin-top:20px">${ICON.trash}Erase all data</button>`, api => {
     const el = api.el;
+    cleanup=bindPrivacy(el);
     $('#sSave', el).onclick = () => {
       const budget = parseMoneyInput($('#sBudget', el).value, cur), goalTarget = parseMoneyInput($('#sTarget', el).value, cur);
       const saved = parseMoneyInput($('#sSaved', el).value || '0', cur);
       if (!(budget > 0) || !(goalTarget > 0)) { toast('Budget and goal need amounts above zero.'); return; }
       setBudgetGoal({ budget, goalName: $('#sGoal', el).value.trim(), goalTarget, saved: isFinite(saved) ? saved : 0 });
       api.close();
-      toast('Budget and goal saved.');
+      if (!app.unsaved) toast(S.demo?'Demo updated.':'Budget and goal saved.');
     };
     $$('[data-cur]', el).forEach(b => b.onclick = () => { setCurrency(b.dataset.cur); api.close(); openSettings(); });
     $$('[data-sky]', el).forEach(b => b.onclick = () => {
@@ -176,34 +195,29 @@ ${S.demo ? `<button class="btn gh wide" id="sSkip" style="margin-top:8px">${ICON
       };
       time.onchange = () => { S.settings.reminder.time = time.value || '20:30'; saveNow(); syncRem(); };
     }
+    $('#sSound', el).onclick = e => {
+      S.settings.sound = !S.settings.sound;
+      e.currentTarget.setAttribute('aria-checked', String(S.settings.sound));
+      saveNow();
+      play('path', S.settings.sound);
+    };
     $('#sHap', el).onclick = e => {
       S.settings.haptics = !S.settings.haptics;
       e.currentTarget.setAttribute('aria-checked', String(S.settings.haptics));
       saveNow();
     };
-    $('#sExp', el).onclick = async () => {
-      const name = `timberline-backup-${new Date().toISOString().slice(0, 10)}.json`;
-      try { await saveTextFile(name, exportJSON(S)); toast('Backup saved.'); } catch (e) { if (e?.message !== 'cancelled') toast('Could not save the backup.'); }
-    };
-    $('#sImp', el).onclick = async () => {
-      let text;
-      try { text = await openTextFile(); } catch (e) { return; }
-      const r = importJSON(text);
-      if (r.error) { toast(r.error); return; }
-      confirmSheet('Replace this ledger?', `The backup has ${plural(r.state.txns.length, 'entry', 'entries')}. Everything on this phone now will be replaced.`, 'Replace', () => {
-        closeAll();
-        H.replaceState?.(r.state);
-        toast('Backup restored.');
-      }, { danger: true });
-    };
+    if (!S.demo) {
+      $('#sExp',el).onclick=exportBackup;
+      $('#sImp',el).onclick=importBackup;
+    }
     $$('[data-demo]', el).forEach(b => b.onclick = () => {
-      const go = () => { closeAll(); H.demo?.(b.dataset.demo); };
-      if (S.demo || !S.txns.length) go();
-      else confirmSheet('Load a demo valley?', 'This replaces your entries on this phone. Export a backup first if you want to keep them.', 'Load demo', go, { danger: true });
+      if (app.unsaved) return toast('Save your changes before trying the demo.');
+      closeAll();
+      H.demo?.(b.dataset.demo);
     });
     $('#sSkip', el)?.addEventListener('click', () => { closeAll(); H.skipDay?.(); });
     $('#sErase', el).onclick = () => confirmSheet('Erase everything?', 'This deletes your ledger, forest and journal from this phone. It cannot be undone.', 'Erase', () => { closeAll(); H.erase?.(); }, { danger: true });
-  }, { label: 'Settings' });
+  }, { label: 'Settings', onClose:()=>cleanup?.() });
 }
 
 /* ---------- species field note ---------- */
@@ -232,7 +246,7 @@ const UNLOCK_X = { burn: 600, lantern: 600, meadow: 180, markers: 700, cabin: 25
 export function openLevels() {
   const M = app.M, fmtU = fmt(M.treeUnit);
   sheet(`<h2>Forest levels</h2><p class="sd">${plural(M.trees, 'tree')} in the valley. Each level opens something new on the map.</p>
-<div class="ways" style="margin-top:12px"><span><b>+1</b> each day under the line</span><span><b>+1</b> per ${fmtU} saved</span><span><b>+3</b> per directive</span></div>
+<div class="ways" style="margin-top:12px"><span><b>+1</b> each day under the line</span><span><b>+1</b> seed per ${fmtU} saved</span><span><b>+3</b> seeds per directive</span></div><p class="fine">The nursery grows one seed per day. ${plural(M.queued, 'seed')} waiting.</p>
 ${LEVELS.map(L => {
     const got = M.trees >= L.at, cur = M.level.n === L.n;
     return `<button class="unlock${got ? '' : ' no'}" data-x="${UNLOCK_X[L.id]}" style="width:100%;text-align:left${cur ? ';border-color:var(--gold)' : ''}" ${got ? '' : 'disabled'}><span class="ui">${got ? ICON.check : ICON.lock}</span><span><b>Level ${L.n}: ${esc(L.name)}</b><span>${got ? esc(L.desc) : `At ${L.at} trees, ${L.at - M.trees} to go`}</span></span></button>`;
@@ -316,6 +330,7 @@ export function openAiInfo(info) {
   sheet(`<h2>The Lookout runs on this phone</h2>
 <p class="sd">A small language model reads what you type and works out what you're asking. Every number in a reply is worked out from your own ledger, on the phone.</p>
 <div class="kv"><span>Model</span><b>Intent classifier, ${info.intents} intents</b><span>Size</span><b>${info.kb} KB</b><span>Network</span><b>None. Works in airplane mode.</b><span>Languages</span><b>English, plus some Hinglish</b></div>
+<p class="fine">Echo Trail uses a second, tiny model. It learns which routes you choose, then weighs possible visitors using that history and recent habits. It combines written scenes on this phone.</p>
 <div class="fl">Try asking</div>
 <div class="sugg" style="flex-wrap:wrap">${info.examples.map(x => `<button type="button" data-ask="${esc(x)}">${esc(x)}</button>`).join('')}</div>`, api => {
     $$('[data-ask]', api.el).forEach(b => b.onclick = () => { api.close(); H.ask?.(b.dataset.ask); });

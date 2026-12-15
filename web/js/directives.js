@@ -1,4 +1,4 @@
-// Field directives: three short goals at a time. Finishing one plants three trees.
+// Field directives: three short goals at a time. Finishing one earns three seeds.
 
 import { uid, sod, addDays, r100, isLate, DAY } from './util.js';
 import { WANTS } from './catalog.js';
