@@ -18,6 +18,10 @@ test('leaving a lesson keeps it for later, and Android back closes it', async ()
   const p = await app.page({ seed: seeded }); await p.click('[data-tab=journal]'); await p.click('#jl'); await p.waitForSelector('#lesson h1');
   assert.equal(await p.evaluate(() => TimberlineBridge.onBack()), true); assert.equal(await p.isVisible('#lesson'), false); assert.ok(await p.isVisible('#jl')); assert.deepEqual((await S(p)).learn.done, {});
 });
+test('news from the valley waits until the lesson is over', async () => {
+  const p = await app.page({ seed: seeded }); await p.evaluate(async () => { (await import('/js/lesson.js')).openLesson(); });
+  await p.waitForTimeout(13000); assert.doesNotMatch(await p.textContent('#radio'), /back in the valley|moved in/); await p.click('#lx'); await p.waitForSelector('#radio:not([hidden]) >> text=/back in the valley|moved in/'); assert.deepEqual(p.problems, []);
+});
 test('the next day opens with a look back', async () => {
   const p = await app.page({ seed: seeded }); await p.evaluate(async () => { const g = await import('/js/game.js'), u = await import('/js/util.js'); g.finishLesson(tl.S, 'compound', true, u.addDays(u.dayOf(), -1)); tl.commit(); tl.show('journal'); });
   await p.click('#jl'); await p.waitForSelector('text="The pine that drops cones" was about'); await p.click('#lp >> text=Compounding'); assert.ok(await p.isVisible('text=Yes.')); await p.click('#lc'); await p.waitForSelector('h1 >> text=The miller\'s promise'); assert.deepEqual(p.problems, []);

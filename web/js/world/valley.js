@@ -217,7 +217,7 @@ export function createValley(host, stick, cb) {
   const move = e => {
     if (!ptr || e.pointerId !== ptr.id) return;
     const dx = e.clientX - ptr.x, dy = e.clientY - ptr.y, d = Math.hypot(dx, dy);
-    if (!ptr.drag && d > 9) { ptr.drag = true; route = null; const b = host.getBoundingClientRect(); stick.hidden = false; stick.style.transform = `translate(${ptr.x - b.left}px,${ptr.y - b.top}px)`; }
+    if (!ptr.drag && d > 9) { ptr.drag = true; route = null; asked = null; const b = host.getBoundingClientRect(); stick.hidden = false; stick.style.transform = `translate(${ptr.x - b.left}px,${ptr.y - b.top}px)`; }
     if (ptr.drag) { const m = Math.min(1, d / 52), k = d ? m / d : 0; input.x = dx * k; input.y = dy * k; knob.style.transform = `translate(${input.x * 42}px,${input.y * 42}px)`; }
   };
   const up = e => {
@@ -234,28 +234,34 @@ export function createValley(host, stick, cb) {
   function ping(x, z) { pingM.position.set(x, heightAt(x, z) + 0.2, z); pingT = 1; pingM.visible = true; }
   canvas.addEventListener('pointerdown', down); canvas.addEventListener('pointermove', move); canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
   const KEY = { ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd', ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r' };
-  addEventListener('keydown', e => { if (paused || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || document.querySelector('dialog[open]')) return; const k = KEY[e.code]; if (k) { keys.add(k); route = null; if (e.code.startsWith('Arrow')) e.preventDefault(); } else if (e.code === 'KeyE') act(); });
+  addEventListener('keydown', e => { if (paused || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || document.querySelector('dialog[open]')) return; const k = KEY[e.code]; if (k) { keys.add(k); route = null; asked = null; if (e.code.startsWith('Arrow')) e.preventDefault(); } else if (e.code === 'KeyE') act(); });
   addEventListener('keyup', e => keys.delete(KEY[e.code])); addEventListener('blur', () => keys.clear());
 
   /* ---------- what can be done here ---------- */
   let action = null, tour = null, busy = 0;
+  // What the ranger was sent to do wins over whatever else is in reach, until it's done or the player steers.
+  const MEANS = { errand: 'spot', beacon: 'light', plant: 'plant', learn: 'learn', marker: null }; let asked = null;
   function findAction() {
     if (cine || !S) return null;
-    if (tour === 'walk') return null;
+    const all = actions(); return all.find(a => a.kind === asked && !a.off) || all[0] || null;
+  }
+  function actions() {
+    const out = [];
+    if (tour === 'walk') return out;
     const near = (x, z) => Math.hypot(pos.x - x, pos.z - z);
     if (!tour) {
-      const b = beacons(S).find(b => b.ready && near(BEACONS[b.i].x, BEACONS[b.i].z) < 5.5); if (b) return { kind: 'light', id: b.i, label: `Light the ${BEACON_NAME[b.i].toLowerCase()}` };
-      if (S.learn.day !== today && near(POST.x, POST.z) < 4.4) return { kind: 'learn', id: 0, label: 'Hear today\'s story' };
-      const e = S.errand, i = spots.findIndex((s, i) => !e.done[i] && near(s.x, s.z) < 2.8); if (i >= 0) return { kind: 'spot', id: i, label: `${ERRANDS[e.kind].verb} the ${ERRANDS[e.kind].one}` };
-      const a = animals.find(a => a.star.visible && near(a.o.position.x, a.o.position.z) < (a.id === 'eagle' ? 10 : 5.5)); if (a) return { kind: 'sight', id: a.id, label: `Record the ${SPECIES.find(s => s.id === a.id).name.toLowerCase()}` };
+      const b = beacons(S).find(b => b.ready && near(BEACONS[b.i].x, BEACONS[b.i].z) < 5.5); if (b) out.push({ kind: 'light', id: b.i, label: `Light the ${BEACON_NAME[b.i].toLowerCase()}` });
+      if (S.learn.day !== today && near(POST.x, POST.z) < 4.4) out.push({ kind: 'learn', id: 0, label: 'Hear today\'s story' });
+      const e = S.errand, i = spots.findIndex((s, i) => !e.done[i] && near(s.x, s.z) < 2.8); if (i >= 0) out.push({ kind: 'spot', id: i, label: `${ERRANDS[e.kind].verb} the ${ERRANDS[e.kind].one}` });
+      const a = animals.find(a => a.star.visible && near(a.o.position.x, a.o.position.z) < (a.id === 'eagle' ? 10 : 5.5)); if (a) out.push({ kind: 'sight', id: a.id, label: `Record the ${SPECIES.find(s => s.id === a.id).name.toLowerCase()}` });
     }
-    if (seedsLeft(S, today) > 0 && (!tour || tour === 'plant')) { const p = plantSpot(); return p ? { kind: 'plant', id: 0, label: !tour && seedsLeft(S, today) > 5 ? 'Plant 3 seeds here' : 'Plant a seed here' } : { kind: 'plant', id: -1, label: 'Step onto open ground to plant', off: true }; }
-    return null;
+    if (seedsLeft(S, today) > 0 && (!tour || tour === 'plant')) { const p = plantSpot(); out.push(p ? { kind: 'plant', id: 0, label: !tour && seedsLeft(S, today) > 5 ? 'Plant 3 seeds here' : 'Plant a seed here' } : { kind: 'plant', id: -1, label: 'Step onto open ground to plant', off: true }); }
+    return out;
   }
   function act() {
     const a = findAction(); if (!a || a.off || busy > 0) return;
-    if (a.kind === 'learn') { route = null; cb.learn(); return; }
-    busy = 0.55; me.userData.act(); route = null;
+    if (a.kind === 'learn') { route = null; asked = null; cb.learn(); return; }
+    busy = 0.55; me.userData.act(); route = null; asked = null;
     if (a.kind === 'plant') { const n = !tour && seedsLeft(S, today) > 5 ? 3 : 1, got = [];
       for (let i = 0; i < n; i++) { const p = plantSpot(got); if (!p) break; got.push({ x: +p.x.toFixed(2), z: +p.z.toFixed(2), k: kindFor(p.z, i) }); burst(p.x, p.z, '#b7e08a', 8); }
       cb.plant(got); }
@@ -369,6 +375,7 @@ export function createValley(host, stick, cb) {
     },
     take(where) {
       if (cine) return;
+      asked = where in MEANS ? MEANS[where] : 'sight';
       if (where === 'marker' && marker) goTo(marker.position.x, marker.position.z, 1);
       if (where === 'errand') { const i = spots.map((s, i) => [i, S.errand.done[i] ? 1e9 : Math.hypot(s.x - pos.x, s.z - pos.z)]).sort((a, b) => a[1] - b[1])[0]; if (i[1] < 1e9) goTo(spots[i[0]].x, spots[i[0]].z, 2); }
       if (where === 'learn') goTo(POST.x - 2.2, POST.z + 2.6, 1, () => cb.learn());

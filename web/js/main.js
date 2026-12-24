@@ -74,7 +74,9 @@ app.plantAuto = () => { const S = app.S; while (seedsLeft(S)) S.trees.push({ x: 
 function arrivals() {
   const S = app.S, n = residents(S).filter(s => !S.met.includes(s.id)); if (!n.length) return;
   S.met.push(...n.map(s => s.id)); store.save(S);
-  setTimeout(() => app.say(n.length > 1 ? `${n.length} species are back in the valley. Go and have a look.` : `${n[0].name} just moved in near the trail. Walk up slowly.`), 2600);
+  // Wait for a clear channel, so this never talks over another dispatch or gets lost behind a lesson.
+  const tell = () => { if (lessonOpen() || !$('#radio').hidden) setTimeout(tell, 1200); else app.say(n.length > 1 ? `${n.length} species are back in the valley. Go and have a look.` : `${n[0].name} just moved in near the trail. Walk up slowly.`); };
+  setTimeout(tell, 2600);
 }
 const events = {
   plant(list) { const S = app.S; for (const t of list) S.trees.push({ ...t, day: dayOf() }); play('plant'); app.commit(); if (app.didPlant) { app.didPlant(); return; } app.say(planted(S)); arrivals(); },

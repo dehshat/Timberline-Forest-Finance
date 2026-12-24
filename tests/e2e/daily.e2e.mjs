@@ -22,6 +22,10 @@ test('a ready beacon is walked to, lit, and opens the lake', async () => {
   await p.click('#call'); await walkUntil(p, '#act:has-text("Light the meadow beacon")'); await p.click('#act'); await walk(p, 200);
   const s = await S(p); assert.ok(s.goals[0].lit[0]); assert.equal(s.regions, 2); assert.equal(await p.locator('#call').count(), 0); assert.deepEqual(p.problems, []);
 });
+test('tapping Plant offers planting even with an animal in reach', async () => {
+  const p = await app.page({ seed: seeded }); await p.evaluate(() => { tl.world.debug.place(0, 24, 3); tl.world.take('hare'); }); await walkUntil(p, '#act:has-text("Record the")');
+  await p.click('[data-step=plant]'); await walkUntil(p, '#act:has-text("Plant"):not([disabled])'); await p.evaluate(() => document.querySelector('#act').click()); await walk(p, 5); assert.equal((await S(p)).trees.length, 9);
+});
 test('drag walks, tap sends the ranger, and closed regions stop them', async () => {
   const p = await app.page({ seed: seeded }), pos = () => p.evaluate(() => ({ x: tl.world.debug.pos.x, z: tl.world.debug.pos.z }));
   const a = await pos(); await p.mouse.move(200, 420); await p.mouse.down(); await p.mouse.move(280, 420, { steps: 4 }); await walk(p, 20); assert.ok(await p.isVisible('#stick')); await p.mouse.up();
