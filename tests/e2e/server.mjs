@@ -48,7 +48,7 @@ export const seeded = async () => {
 };
 // Runs the valley's clock forward without waiting for frames.
 export const walk = (p, n = 60) => p.evaluate(k => tl.world.debug.step(k, 0.05), n);
-export async function walkUntil(p, sel) { for (let i = 0; i < 30; i++) { if (await p.locator(sel).count()) return; await walk(p, 30); } throw new Error('never saw ' + sel); }
+export async function walkUntil(p, sel) { for (let i = 0; i < 30; i++) { if (await p.locator(sel).count()) return; await walk(p, 30); } throw new Error(`never saw ${sel}: ${await p.evaluate(() => { const a = document.querySelector('#act'), { x, z } = tl.world.debug.pos; return JSON.stringify({ x, z, hidden: a.hidden, says: a.textContent, trees: tl.S.trees.slice(-3), steps: document.querySelector('.steps')?.innerText }); })}`); }
 
 // Plays whatever lesson is open to its end, inside the page: finds slider targets and picks answers at random.
 export const autoplay = async () => {

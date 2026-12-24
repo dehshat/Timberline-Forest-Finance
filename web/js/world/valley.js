@@ -198,8 +198,10 @@ export function createValley(host, stick, cb) {
     if (Math.abs(z - pos.z) > 14) { const mid = SPINE.filter(([, sz]) => (z < pos.z ? sz < pos.z - 3 && sz > z + 3 : sz > pos.z + 3 && sz < z - 3)); if (z > pos.z) mid.reverse(); pts.push(...mid.filter(([a, b]) => BEACONS.every(q => q.x !== a || q.z !== b)).map(([a, b]) => ({ x: a, z: b, r: 2 }))); }
     pts.push({ x, z, r: stop }); route = pts; routeDone = done; route.t = 0;
   }
+  let aim = null; // the open ground the ranger was sent to. It counts as a planting spot on arrival.
   function plantSpot(also = []) {
     const ok = (x, z) => Math.abs(x) < 26 && z > north() - 1 && z < 40 && !inLake(x, z, 1.8) && trailDist(x, z) > 1.6 && Math.hypot(x - CAMP.x, z - CAMP.z) > 8.6 && Math.hypot(x - POST.x, z - POST.z) > 4 && BEACONS.every(b => Math.hypot(x - b.x, z - b.z) > 4) && [...S.trees, ...also].every(t => Math.hypot(t.x - x, t.z - z) > 2.1);
+    if (aim && Math.hypot(aim.x - pos.x, aim.z - pos.z) < 2.6 && ok(aim.x, aim.z)) return { x: aim.x, z: aim.z };
     for (const r of [1.7, 2.6, 3.8]) for (const a of [0, 0.7, -0.7, 1.4, -1.4]) { const x = pos.x + Math.sin(heading + a) * r, z = pos.z + Math.cos(heading + a) * r; if (ok(x, z)) return { x, z }; }
     return null;
   }
@@ -380,7 +382,7 @@ export function createValley(host, stick, cb) {
       if (where === 'errand') { const i = spots.map((s, i) => [i, S.errand.done[i] ? 1e9 : Math.hypot(s.x - pos.x, s.z - pos.z)]).sort((a, b) => a[1] - b[1])[0]; if (i[1] < 1e9) goTo(spots[i[0]].x, spots[i[0]].z, 2); }
       if (where === 'learn') goTo(POST.x - 2.2, POST.z + 2.6, 1, () => cb.learn());
       if (where === 'beacon') { const b = beacons(S).find(b => b.ready); if (b) goTo(BEACONS[b.i].x, BEACONS[b.i].z + 2.6, 1); }
-      if (where === 'plant') { if (!plantSpot()) { const p = scatter(12).sort((a, b) => Math.hypot(a.x - pos.x, a.z - pos.z) - Math.hypot(b.x - pos.x, b.z - pos.z))[0]; if (p) goTo(p.x, p.z, 1); } }
+      if (where === 'plant') { if (!plantSpot()) { const p = scatter(12).sort((a, b) => Math.hypot(a.x - pos.x, a.z - pos.z) - Math.hypot(b.x - pos.x, b.z - pos.z))[0]; if (p) { aim = p; goTo(p.x, p.z, 1); } } }
       const a = animals.find(a => a.id === where); if (a) goTo(a.o.position.x, a.o.position.z, 4);
     },
     skip() { if (cine?.skip) { cine.i = cine.shots.length - 1; cine.t = 0; cine.from.copy(camPos); cine.fromL.copy(camLook); } },
