@@ -305,7 +305,8 @@ export function createValley(host, stick, cb) {
   function frame(ms) {
     if (paused) return; raf = requestAnimationFrame(frame);
     if (S?.settings.calm && (skipF = !skipF)) return;
-    const raw = ms - last; last = ms; step(Math.min(0.05, raw / 1000)); renderer.render(scene, cam);
+    // A frame can be stamped before start() ran, and time must never run backwards.
+    const raw = Math.max(0, ms - last); last = ms; step(Math.min(0.05, raw / 1000)); renderer.render(scene, cam);
     // Drop one detail step after a sustained slow stretch.
     if (S?.settings.detail === 'auto' && !S.settings.calm && raw < 400) { frames++; slow += raw; if (frames >= 90) { if (slow / frames > 27 && tier > 0) { tier--; setTier(); } frames = slow = 0; } }
   }

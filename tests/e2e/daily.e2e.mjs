@@ -26,6 +26,15 @@ test('tapping Plant offers planting even with an animal in reach', async () => {
   const p = await app.page({ seed: seeded }); await p.evaluate(() => { tl.world.debug.place(0, 24, 3); tl.world.take('hare'); }); await walkUntil(p, '#act:has-text("Record the")');
   await p.click('[data-step=plant]'); await walkUntil(p, '#act:has-text("Plant"):not([disabled])'); await p.evaluate(() => document.querySelector('#act').click()); await walk(p, 5); assert.equal((await S(p)).trees.length, 9);
 });
+test('leaving a lesson on a busy phone keeps the ranger at the trading post', async () => {
+  const p = await app.page({ seed: seeded });
+  // The lesson opens mid-stride. Frames can then carry a time from before the valley restarted, so make that gap a long one.
+  const r = await p.evaluate(async () => {
+    const { pos, step } = tl.world.debug, L = await import('/js/lesson.js'); tl.world.take('learn'); for (let i = 0; i < 400 && !L.lessonOpen(); i++) step(1);
+    const a = [pos.x, pos.z], now = performance.now.bind(performance); performance.now = () => now() + 1500; L.closeLesson(); performance.now = now; await new Promise(f => setTimeout(f, 1500)); return Math.hypot(pos.x - a[0], pos.z - a[1]);
+  });
+  assert.ok(r < 2, `moved ${r}`);
+});
 test('drag walks, tap sends the ranger, and closed regions stop them', async () => {
   const p = await app.page({ seed: seeded }), pos = () => p.evaluate(() => ({ x: tl.world.debug.pos.x, z: tl.world.debug.pos.z }));
   const a = await pos(); await p.mouse.move(200, 420); await p.mouse.down(); await p.mouse.move(280, 420, { steps: 4 }); await walk(p, 20); assert.ok(await p.isVisible('#stick')); await p.mouse.up();
