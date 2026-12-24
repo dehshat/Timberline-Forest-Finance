@@ -7,6 +7,7 @@ import { activeGoal, fmt, goalPlan, savedFor } from './money.js';
 import { addEntry, addWant, backup, erase, newGoal, restore } from './store.js';
 import { afterLog, checkin } from './voice.js';
 import { resident } from './game.js';
+import { PULLS } from './wide.js';
 import { guessCat } from './parse.js';
 import { appVersion, canRemind, openTextFile, saveTextFile, setReminder } from './native.js';
 import { portraits } from './world/portrait.js';
@@ -106,17 +107,17 @@ export function goalDone(g) {
 
 /* ---------- wait list ---------- */
 export function wantSheet() {
-  let days = 3;
+  let days = 3, pull = null;
   sheet('Wait on something', `<p class="mut">Park it here before you buy it. When the wait is over, decide whether you still want it.</p>
     <div class="f"><label for="wn">What is it?</label><input class="in" id="wn" maxlength="40" autocomplete="off" placeholder="Headphones"></div><div class="f">${amtField('wa', '', 'Price')}</div>
-    <div class="f"><span class="lab">Wait</span>${chips(WAITS.map(n => [String(n), n === 1 ? '1 day' : n + ' days']), '3', 'w')}</div><p class="err" id="we" role="alert"></p><button class="btn" id="wo">Start waiting</button>`, d => {
-    pickChip(d, 'w', v => { days = Number(v); });
-    $('#wo', d).onclick = () => { const a = amount($('#wa', d).value), n = $('#wn', d).value.trim(); if (!n || !a) { $('#we', d).textContent = 'Add a name and a price.'; return; } addWant(app.S, { name: n, amount: a, days }); closeSheet(); play('log'); app.commit(); toast('Waiting. There is a lantern for it at camp.'); };
+    <div class="f"><span class="lab">Wait</span>${chips(WAITS.map(n => [String(n), n === 1 ? '1 day' : n + ' days']), '3', 'w')}</div><div class="f"><span class="lab">What's pulling you? <span class="mut" style="font-weight:400">If you know</span></span>${chips(Object.entries(PULLS).map(([k, p]) => [k, p.label]), null, 'p')}</div><p class="err" id="we" role="alert"></p><button class="btn" id="wo">Start waiting</button>`, d => {
+    pickChip(d, 'w', v => { days = Number(v); }); pickChip(d, 'p', v => { pull = v; });
+    $('#wo', d).onclick = () => { const a = amount($('#wa', d).value), n = $('#wn', d).value.trim(); if (!n || !a) { $('#we', d).textContent = 'Add a name and a price.'; return; } addWant(app.S, { name: n, amount: a, days, pull }); closeSheet(); play('log'); app.commit(); toast('Waiting. There is a lantern for it at camp.'); };
   });
 }
 export function decideSheet(w) {
   const S = app.S, g = activeGoal(S), ready = w.until <= dayOf(), can = g && !g.doneAt;
-  sheet(esc(w.name), `<p><b class="n">${fmt(w.amount, S.currency)}</b>. ${ready ? 'The wait is over. Still want it?' : `Waiting until ${longDay(w.until)}. You can decide sooner.`}</p>
+  sheet(esc(w.name), `<p><b class="n">${fmt(w.amount, S.currency)}</b>. ${ready ? 'The wait is over. Still want it?' : `Waiting until ${longDay(w.until)}. You can decide sooner.`}</p>${PULLS[w.pull] ? `<p class="note"><b>${PULLS[w.pull].label}.</b> ${PULLS[w.pull].why}</p>` : ''}
     ${can ? `<label class="chk" style="margin-top:12px"><input type="checkbox" id="wk">Put the ${fmt(w.amount, S.currency)} toward ${esc(g.name)}</label><p class="mut sm">Tick this only if you'll move the money too.</p>` : ''}
     <button class="btn" id="wp" style="margin-top:16px">Let it go</button><button class="btn alt" id="wb" style="margin-top:10px">I bought it, log the spend</button>`, d => {
     const end = s => { w.state = s; w.doneDay = dayOf(); };
@@ -155,12 +156,13 @@ export function settingsSheet() {
     ${canRemind() ? `${sw('reminder', 'Evening reminder', 'One notification. It never shows amounts.')}<div class="row"><label class="g" for="st">Reminder time</label><input class="in" style="width:auto" type="time" id="st" value="${T.remindAt}"></div>` : ''}
     ${sw('sound', 'Sound')}${sw('haptics', 'Vibration')}${sw('calm', 'Calm mode', 'Less motion and lower battery use')}
     <div class="row"><label class="g" for="sq">Valley detail</label><select class="in" id="sq" style="width:auto">${[['auto', 'Automatic'], ['high', 'High'], ['low', 'Low']].map(([v, l]) => `<option value="${v}" ${v === T.detail ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+    <div class="row"><label class="g" for="sk">Walk stick</label><select class="in" id="sk" style="width:auto">${[['left', 'Left side'], ['right', 'Right side']].map(([v, l]) => `<option value="${v}" ${v === T.stick ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
     ${nav('sr', 'Replay the tour')}${nav('se', 'Export a backup')}${nav('si', 'Import a backup')}${nav('sx', 'Erase everything')}</div>
     <p class="note">Everything stays on this phone. Timberline has no internet permission, no account, no ads and no tracking. Version ${esc(appVersion())}.</p>`, d => {
     const remind = () => setReminder(T.reminder, T.remindAt, 'Evening check-in', "Log today's spending before you turn in.");
     $$('[data-s]', d).forEach(b => { b.onclick = () => { const k = b.dataset.s; T[k] = !T[k]; b.setAttribute('aria-checked', T[k]); configure(T); if (k === 'reminder') remind(); app.commit(); }; });
     if ($('#st', d)) $('#st', d).onchange = e => { if (/^\d\d:\d\d$/.test(e.target.value)) { T.remindAt = e.target.value; if (T.reminder) remind(); app.commit(); } };
-    $('#sc', d).onchange = e => { S.currency = e.target.value; app.commit(); settingsSheet(); }; $('#sq', d).onchange = e => { T.detail = e.target.value; app.commit(); };
+    $('#sc', d).onchange = e => { S.currency = e.target.value; app.commit(); settingsSheet(); }; $('#sk', d).onchange = e => { T.stick = e.target.value; app.commit(); }; $('#sq', d).onchange = e => { T.detail = e.target.value; app.commit(); };
     $('#sb', d).onclick = budgetSheet; $('#sp', d).onclick = petSheet; $('#sr', d).onclick = () => { closeSheet(); app.replay(); };
     $('#se', d).onclick = async () => { try { await saveTextFile(`timberline-${dayOf()}.json`, backup(S)); toast('Backup saved.'); } catch (e) { if (e.message !== 'cancelled') toast("The backup couldn't be saved. Try another folder."); } };
     $('#si', d).onclick = importFlow;

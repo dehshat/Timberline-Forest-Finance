@@ -44,7 +44,7 @@ export const seeded = async () => {
   Object.assign(S, { goals: [g], goalId: g.id, budget: 3000, setup: true, tour: -1 });
   for (let i = 5; i > 0; i--) st.addEntry(S, { type: 'spend', amount: 20 + i, cat: 'Food', note: 'Lunch', day: u.addDays(u.dayOf(), -i) });
   S.trees = tl.world ? tl.world.scatter(8).map(t => ({ ...t, day: S.startDay })) : [];
-  tl.replaceState(S);
+  S.seen.wide = true; tl.replaceState(S);
 };
 // Runs the valley's clock forward without waiting for frames.
 export const walk = (p, n = 60) => p.evaluate(k => tl.world.debug.step(k, 0.05), n);

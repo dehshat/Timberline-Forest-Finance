@@ -17,8 +17,11 @@
   <main>
     <section id="valley" class="screen" aria-label="Valley">
       <div id="world"></div>
-      <div id="stick" hidden><i></i></div>
+      <div id="stick" role="img" aria-label="Walk stick. The arrow keys work too."><i></i></div>
+      <button id="compass" class="compass" aria-label="Open the map"></button>
+      <div id="where" class="where" aria-live="polite" hidden></div>
       <button id="goalbar" class="goalbar"></button>
+      <div id="ready"></div>
       <button id="radio" class="radio" hidden></button>
       <div id="dock">
         <button id="act" class="act" hidden></button>

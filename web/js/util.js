@@ -1,6 +1,13 @@
 // Small helpers shared by the logic modules and the screens. Days are 'YYYY-MM-DD' strings in local time.
 
 export const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+export const lerp = (a, b, t) => a + (b - a) * t;
+export const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
+// A seeded random stream, so the valley is laid out the same way every time.
+export function rng(seed) {
+  let s = seed >>> 0;
+  return () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 export const cap1 = s => (s ? s[0].toUpperCase() + s.slice(1) : s);
 export const round2 = n => Math.round(n * 100) / 100;

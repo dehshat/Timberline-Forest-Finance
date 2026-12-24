@@ -35,11 +35,10 @@ test('leaving a lesson on a busy phone keeps the ranger at the trading post', as
   });
   assert.ok(r < 2, `moved ${r}`);
 });
-test('drag walks, tap sends the ranger, and closed regions stop them', async () => {
+test('a tap sends the ranger, and closed regions stop them', async () => {
   const p = await app.page({ seed: seeded }), pos = () => p.evaluate(() => ({ x: tl.world.debug.pos.x, z: tl.world.debug.pos.z }));
-  const a = await pos(); await p.mouse.move(200, 420); await p.mouse.down(); await p.mouse.move(280, 420, { steps: 4 }); await walk(p, 20); assert.ok(await p.isVisible('#stick')); await p.mouse.up();
-  const b = await pos(); assert.ok(b.x > a.x + 2, 'moved right'); assert.equal(await p.isVisible('#stick'), false);
-  await p.evaluate(() => { tl.world.debug.place(8, -10); }); await p.keyboard.down('ArrowUp'); await walk(p, 120); await p.keyboard.up('ArrowUp'); assert.ok((await pos()).z > -18.5);
+  const a = await pos(); await p.mouse.click(290, 440); await walk(p, 80); const b = await pos(); assert.ok(Math.hypot(b.x - a.x, b.z - a.z) > 1, 'walked to the tap');
+  await p.evaluate(() => { tl.world.debug.place(8, -10); tl.world.debug.turn(0, 0); }); await p.keyboard.down('ArrowUp'); await walk(p, 120); await p.keyboard.up('ArrowUp'); assert.ok((await pos()).z > -20.5);
 });
 test('money: edit, delete, undo and budget', async () => {
   const p = await app.page({ seed: seeded }); await p.click('[data-tab=money]'); await p.click('[data-e] >> nth=0');

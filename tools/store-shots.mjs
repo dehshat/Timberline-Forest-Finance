@@ -18,7 +18,7 @@ const sample = async () => {
   S.trees = tl.world.scatter(g0.seedsLeft(S) - 2).map(x => ({ ...x, day: S.startDay })); S.errands = 17; S.met = R.SPECIES.map(x => x.id);
   S.sightings = Object.fromEntries(['hare', 'fox', 'deer', 'owl'].map((k, i) => [k, { first: S.startDay, last: S.startDay, n: 4 - i }])); S.settings.detail = 'high';
   for (let i = 11; i > 0; i--) g0.finishLesson(S, g0.lessonFor(S, u.addDays(t, -i)).id, true, u.addDays(t, -i));
-  tl.replaceState(S); document.querySelector('#radio').hidden = true;
+  S.seen.wide = true; tl.replaceState(S); document.querySelector('#radio').hidden = true;
 };
 
 const app = await start();

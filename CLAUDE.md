@@ -9,6 +9,8 @@ Save, reach goals, and learn one new thing about money a day, as a game. Offline
 - One verb, one result: save lights beacons, log grows the forest, a lesson raises a flag on the trail, errands build camp. Don't add currencies, meters, battles or timers.
 - A daily visit takes about five minutes and has an end ("That's today done"). First run is a short tour that can't be skipped.
 - Lessons (`lessons.js`) are played before they're explained: the idea's name appears only after the game, and never in the story. Numbers are made up and the app says so. Teach how things work, never what to buy.
+- Past the pass there are three places to explore: the Fair (30 selling tricks), Crooked Harbour (10 counters where the player is the seller) and the Archive (30 real documents), plus 48 knowledge stones. They are optional, never due, and add no rewards beyond a light. The same rule applies: play first, name after. Harbour games must fail against the customer who asks the right question, so they teach the defence and not the con.
+- The walk stick never moves. Dragging anywhere else looks round. Don't bring back a floating stick.
 - Older saves (`timberline.v6.state`, v2) must keep loading. Never overwrite a ledger that can't be read without asking.
 
 ## Visual rules
@@ -36,7 +38,8 @@ The Lookout is a ranger in a fire watchtower who reports on the user's finances 
 
 ## Project layout
 - `web/` is the app (ES modules, no build step). `android/` wraps it in a WebView and copies `web/` into the APK at build time, so edit `web/` only.
-- `web/js/rules.js`, `money.js` and `game.js` are pure and unit tested. `store.js` owns the save format, `voice.js` the Lookout's dispatches, `lessons.js` the 42 lessons as data, `lesson.js` the player, `world/stage.js` its 3D table, `world/` the 3D valley (three.js is vendored).
+- `web/js/rules.js`, `money.js` and `game.js` are pure and unit tested. `store.js` owns the save format, `voice.js` the Lookout's dispatches, `lessons.js` the 42 lessons as data, `lesson.js` the player, `shell.js` the full-screen frame every game shares, `world/stage.js` its 3D table, `world/` the 3D valley (three.js is vendored).
+- `tricks.js`, `counters.js`, `papers.js` and `stones.js` are the far places as data, `wide.js` their progress (saved in `S.wide`), `games.js` plays them, `around.js` holds the map, stones and journal shelves. `world/atlas.js` is the only source for where things are, and `world/places.js` builds the models.
 - `LedgerStore.kt` encrypts the ledger. Its file name, key alias and layout must not change, or updates lose data.
 - `tests/` runs on Node 22 with `node --test`. `store/` holds the Play listing kit and release guide; `npm run store:shots` retakes its images.
 - Signing keys and `android/keystore.properties` never go in the repo.

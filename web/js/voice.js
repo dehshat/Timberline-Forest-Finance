@@ -43,3 +43,9 @@ export function dayDone(S, day = dayOf()) {
   const s = seedsForDay(S, day, next).line;
   return left < 0 ? `Day's logged. It ran over, and tomorrow starts clean.` : m.daysLeft > 1 && s ? `Day's logged. If nothing changes there's a seed for it in the morning.` : `Day's logged. Nothing else needs you here.`;
 }
+// For the places past the pass.
+export const arrived = place => ({ fair: 'That\'s the Fair. Some of those signs aren\'t telling you everything.', harbour: 'Crooked Harbour. Silas Quill owns the pier, and most of the people on it.', archive: 'The Archive. Old papers, and a few of them moved more money than a war.' })[place];
+export function filled(set, { count, total, all }) {
+  if (all) return { tricks: 'Every lamp at the Fair is lit. I can read by it from up here.', counters: 'The lighthouse is turning again. Boats can see what they\'re heading for.', papers: 'Every window at the Archive is lit. Somebody will have to dust.' }[set];
+  return { tricks: `Another lamp on at the Fair. That's ${count} of ${total}.`, counters: `The pier's a bit brighter tonight. ${count} of ${total}.`, papers: `A window came on at the Archive. ${count} of ${total}.` }[set];
+}

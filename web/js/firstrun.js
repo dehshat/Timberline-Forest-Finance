@@ -46,13 +46,14 @@ export function tour() {
   const S = app.S, W = app.world, panel = $('#panel');
   if (S.tour < 0) return finish();
   document.body.classList.add('touring'); app.show('valley');
-  const next = () => { app.logged = app.didPlant = null; W?.skip(); S.tour++; app.commit(); if (S.tour >= 5) { S.tour = -1; app.commit(); finish(); } else tour(); };
-  const card = (h, p, btn, f) => { panel.innerHTML = `<div class="tourcard">${pips(5, S.tour)}<h2>${h}</h2><p>${p}</p>${btn ? `<button class="btn" id="tb">${btn}</button>` : ''}</div>`; if (btn) $('#tb').onclick = f; app.fit(); };
+  const next = () => { app.logged = app.didPlant = null; W?.skip(); S.tour++; app.commit(); if (S.tour >= 6) { S.tour = -1; app.commit(); finish(); } else tour(); };
+  const card = (h, p, btn, f) => { panel.innerHTML = `<div class="tourcard">${pips(6, S.tour)}<h2>${h}</h2><p>${p}</p>${btn ? `<button class="btn" id="tb">${btn}</button>` : ''}</div>`; if (btn) $('#tb').onclick = f; app.fit(); };
   const steps = [
-    () => { if (!W) return next(); W.setTour('walk'); W.setMarker(() => { play('spot'); next(); }); card('Walk to the light', 'Drag anywhere to walk, or tap a spot and your ranger goes there.', 'Walk there for me', () => W.take('marker')); },
+    () => { if (!W) return next(); W.setTour('walk'); W.setMarker(() => { play('spot'); next(); }); card('Walk to the light', 'The stick walks. Drag anywhere else to look round, or tap a spot and your ranger goes there.', 'Walk there for me', () => W.take('marker')); },
     () => { W?.setTour('log'); if (loggedOn(S, dayOf())) return next(); app.logged = next; card('Log your day', 'This is the habit everything else grows from. Add one thing you spent today, or say you spent nothing.', 'Log today', () => logSheet()); },
     () => { W?.setTour('plant'); if (!seedsLeft(S)) return next(); app.didPlant = next; card('Plant your seed', 'Each day you log earns a seed. Trees bring the wildlife back, and planted trees are never taken away.', 'Find a good spot', () => (W ? W.take('plant') : app.plantAuto())); },
     () => { const b = beacons(S), c = S.currency, n = b.find(x => !x.lit) || b[3]; W?.setTour('beacons'); W?.showBeacons(); card('Four beacons to the top', `Your savings light them. ${n.short ? `The next needs <b class="n">${fmt(n.short, c)}</b> more, and` : 'The first is ready, and'} each one clears the cloud from another part of the mountain.`, 'Got it', next); },
+    () => { S.seen.wide = true; if (!W) return next(); W.setTour('places'); W.showPlaces(); card('Three places to wander', 'A Fair full of selling tricks, a harbour where you run the counter, and an Archive of papers that moved fortunes. None of it is due. The compass opens the map.', 'Got it', next); },
     () => { W?.setTour('day'); card("A day's work", 'Log, hear a story at the trading post, plant, then run one short errand. Each story is a small game, and it teaches one idea about money. After that the day is done.', 'Start', next); },
   ];
   steps[S.tour]();

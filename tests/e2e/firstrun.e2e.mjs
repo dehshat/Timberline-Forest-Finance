@@ -17,7 +17,7 @@ test('first run: setup, then a tour that cannot be skipped and resumes after a r
   await p.click('#tb'); await p.click('#sheetT + button'); assert.ok(await p.isVisible('text=Log your day'), 'closing the sheet does not pass the step');
   await p.click('#tb'); await p.click('text=Nothing spent today');
   await p.waitForSelector('text=Plant your seed'); await p.click('#tb'); await walkUntil(p, '#act:not([hidden]):not([disabled])'); await p.click('#act');
-  await p.waitForSelector('text=Four beacons'); await p.click('#tb'); await p.waitForSelector("text=A day's work"); await p.click('text=Start');
+  await p.waitForSelector('text=Four beacons'); await p.click('#tb'); await p.waitForSelector('text=Three places to wander'); await p.click('#tb'); await p.waitForSelector("text=A day's work"); await p.click('text=Start');
   await p.waitForSelector('#tabs'); const S = await p.evaluate(() => JSON.parse(localStorage['timberline.v7']));
   assert.equal(S.tour, -1); assert.equal(S.trees.length, 1); assert.equal(S.companion, 'pika'); assert.equal(S.currency, 'USD');
   await p.reload(); await p.waitForSelector('.steps'); assert.equal(await p.locator('.tourcard').count(), 0);

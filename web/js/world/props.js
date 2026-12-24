@@ -60,11 +60,17 @@ export class Flock {
 }
 export const flocks = () => ({
   trees: Object.fromEntries(Object.entries(TREE_GEO).map(([k, g]) => [k, new Flock(g, M.tree, 420)])),
-  wild: Object.fromEntries(['pine', 'spruce'].map(k => [k, new Flock(TREE_GEO[k], M.wild, 420, false)])),
+  wild: Object.fromEntries(['pine', 'spruce'].map(k => [k, [0, 1, 2].map(() => new Flock(TREE_GEO[k], M.wild, 260, false))])), // three bands from south to north, so the ones behind you aren't drawn
   snag: new Flock(SNAG, M.solid, 60), rock: new Flock(ROCK, M.solid, 170), bush: new Flock(BUSH, M.sway, 150),
   grass: new Flock(TUFT, M.grass, 5200, false),
   flowers: ['#f0a0a0', '#f7e3a1', '#a9b6ee', '#ffffff'].map(c => new Flock(FLOWER(c), M.grass, 260, false)),
 });
+
+// Trees, rocks and grass for one of the far places. Each set is drawn only when it's in view.
+export function wingFlocks() {
+  const F = { pine: new Flock(TREE_GEO.pine, M.wild, 130, false), spruce: new Flock(TREE_GEO.spruce, M.wild, 130, false), birch: new Flock(TREE_GEO.birch, M.wild, 90, false), rock: new Flock(ROCK, M.solid, 70, false), bush: new Flock(BUSH, M.sway, 70, false), grass: new Flock(TUFT, M.grass, 1500, false) };
+  return { F, all: Object.values(F), seal() { for (const f of Object.values(F)) { f.m.visible = f.items.length > 0; if (f.items.length) { f.m.computeBoundingSphere(); f.m.frustumCulled = true; } } } };
+}
 
 /* ---------- fire ---------- */
 export function fire(size = 1) {

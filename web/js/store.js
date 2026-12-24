@@ -2,6 +2,8 @@
 
 import { CURRENCY, CATS, COMPANIONS } from './rules.js';
 import { lessonById } from './lessons.js';
+import { PULLS, SETS, itemById } from './wide.js';
+import { PLACES, stonePlaces } from './world/atlas.js';
 import { addDays, dayOf, isDay, round2, uid } from './util.js';
 
 export const V = 7, KEY = 'timberline.v7';
@@ -14,9 +16,10 @@ export function fresh(now = Date.now()) {
     goals: [], goalId: null, entries: [], checkins: {}, wants: [],
     trees: [], gift: 0, regions: 1, sightings: {}, met: [], errands: 0, errand: null,
     learn: { day: null, id: null, done: {} }, // done: lesson id to { first, last, n, ok }
+    wide: { tricks: {}, counters: {}, papers: {}, stones: {}, visited: {} }, // what has been played or read past the pass
     setup: false, tour: 0, // tour: next step to show; -1 when finished
-    seen: { day: null, done: null }, moved: false,
-    settings: { sound: true, haptics: true, reminder: false, remindAt: '20:30', detail: 'auto', calm: false },
+    seen: { day: null, done: null, wide: false }, moved: false,
+    settings: { sound: true, haptics: true, reminder: false, remindAt: '20:30', detail: 'auto', calm: false, stick: 'left' },
   };
 }
 
@@ -35,7 +38,7 @@ export function normalize(raw) {
   S.goalId = S.goals.some(g => g.id === raw.goalId) ? raw.goalId : S.goals[0]?.id || null;
   S.entries = arr(raw.entries).filter(e => num(e.amount) > 0 && isDay(e.day)).map(e => ({ id: str(e.id) || uid(), type: e.type === 'save' ? 'save' : 'spend', amount: num(e.amount), cat: e.type === 'save' ? 'Savings' : CATS[e.cat] ? e.cat : 'Other', note: str(e.note, 40), day: e.day, at: num(e.at), ...(e.type === 'save' ? { goalId: str(e.goalId) } : {}) }));
   S.checkins = Object.fromEntries(Object.keys(obj(raw.checkins)).filter(isDay).map(d => [d, 1]));
-  S.wants = arr(raw.wants).filter(w => num(w.amount) > 0).map(w => ({ id: str(w.id) || uid(), name: str(w.name, 40), amount: num(w.amount), at: num(w.at), until: isDay(w.until) ? w.until : dayOf(), state: ['waiting', 'passed', 'bought'].includes(w.state) ? w.state : 'waiting', doneDay: isDay(w.doneDay) ? w.doneDay : null }));
+  S.wants = arr(raw.wants).filter(w => num(w.amount) > 0).map(w => ({ id: str(w.id) || uid(), name: str(w.name, 40), amount: num(w.amount), at: num(w.at), until: isDay(w.until) ? w.until : dayOf(), state: ['waiting', 'passed', 'bought'].includes(w.state) ? w.state : 'waiting', doneDay: isDay(w.doneDay) ? w.doneDay : null, ...(PULLS[w.pull] ? { pull: w.pull } : {}) }));
   S.trees = arr(raw.trees).filter(t => Number.isFinite(t.x) && Number.isFinite(t.z)).slice(0, 400).map(t => ({ x: t.x, z: t.z, k: ['pine', 'spruce', 'birch', 'rowan'].includes(t.k) ? t.k : 'pine', day: isDay(t.day) ? t.day : S.startDay }));
   S.gift = Math.min(20, Math.max(0, num(raw.gift))); S.regions = Math.min(4, Math.max(1, Math.round(num(raw.regions, 1))));
   S.sightings = Object.fromEntries(Object.entries(obj(raw.sightings)).filter(([, s]) => isDay(s?.first) && isDay(s?.last)).map(([k, s]) => [str(k, 12), { first: s.first, last: s.last, n: Math.max(1, num(s.n, 1)) }]));
@@ -45,10 +48,14 @@ export function normalize(raw) {
   const l = obj(raw.learn);
   S.learn.done = Object.fromEntries(Object.entries(obj(l.done)).filter(([k, d]) => lessonById(k) && isDay(d?.first) && isDay(d?.last)).map(([k, d]) => [k, { first: d.first, last: d.last, n: Math.max(1, Math.round(num(d.n, 1))), ok: !!d.ok }]));
   if (isDay(l.day) && S.learn.done[l.id]) { S.learn.day = l.day; S.learn.id = l.id; }
+  const w = obj(raw.wide), known = stonePlaces().map(p => p.id);
+  for (const k of Object.keys(SETS)) S.wide[k] = Object.fromEntries(Object.entries(obj(w[k])).filter(([id, d]) => itemById(k, id) && isDay(d?.first) && isDay(d?.last)).map(([id, d]) => [id, { first: d.first, last: d.last, n: Math.max(1, Math.round(num(d.n, 1))), ok: !!d.ok, ...(d.got ? { got: 1 } : {}) }]));
+  S.wide.stones = Object.fromEntries(Object.entries(obj(w.stones)).filter(([id, d]) => known.includes(id) && isDay(d)));
+  S.wide.visited = Object.fromEntries(Object.keys(PLACES).filter(k => isDay(obj(w.visited)[k])).map(k => [k, w.visited[k]]));
   S.setup = !!raw.setup && !!S.goals.length; S.tour = Math.round(num(raw.tour)); S.moved = !!raw.moved;
-  S.seen = { day: isDay(raw.seen?.day) ? raw.seen.day : null, done: isDay(raw.seen?.done) ? raw.seen.done : null };
+  S.seen = { day: isDay(raw.seen?.day) ? raw.seen.day : null, done: isDay(raw.seen?.done) ? raw.seen.done : null, wide: !!raw.seen?.wide };
   const t = obj(raw.settings);
-  S.settings = { sound: t.sound !== false, haptics: t.haptics !== false, reminder: !!t.reminder, remindAt: /^([01]\d|2[0-3]):[0-5]\d$/.test(t.remindAt) ? t.remindAt : '20:30', detail: ['auto', 'low', 'high'].includes(t.detail) ? t.detail : 'auto', calm: !!t.calm };
+  S.settings = { sound: t.sound !== false, haptics: t.haptics !== false, reminder: !!t.reminder, remindAt: /^([01]\d|2[0-3]):[0-5]\d$/.test(t.remindAt) ? t.remindAt : '20:30', detail: ['auto', 'low', 'high'].includes(t.detail) ? t.detail : 'auto', calm: !!t.calm, stick: t.stick === 'right' ? 'right' : 'left' };
   return S;
 }
 
@@ -132,7 +139,7 @@ export function addEntry(S, { type, amount, cat, note, day = dayOf(), goalId }) 
   S.entries.push(e);
   return e;
 }
-export function addWant(S, { name, amount, days }) {
-  const w = { id: uid(), name: str(name, 40) || 'Something', amount: round2(amount), at: Date.now(), until: addDays(dayOf(), days), state: 'waiting', doneDay: null };
+export function addWant(S, { name, amount, days, pull }) {
+  const w = { id: uid(), name: str(name, 40) || 'Something', amount: round2(amount), at: Date.now(), until: addDays(dayOf(), days), state: 'waiting', doneDay: null, ...(PULLS[pull] ? { pull } : {}) };
   S.wants.push(w); return w;
 }

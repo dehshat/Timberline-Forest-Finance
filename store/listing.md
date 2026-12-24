@@ -20,6 +20,12 @@ Four beacons stand on the way to the summit. When you've saved a quarter of your
 Learn something new every day
 A story is waiting at the trading post. Plant the cones or sell them, lend to the miller, buy a tenth of a boat, trade with a neighbour whose mood sets the price. You play it first, and then you find out it has a name: compounding, bonds, shares, loss aversion, diversification, options, the yield curve. There are 42 lessons in all, with ideas from well-known money books among them. Finished lessons stay in your journal to read or play again.
 
+Three places to explore
+- The Fair: 30 offers, each with a selling trick in it, or none. Find it, and learn why it works on people.
+- Crooked Harbour: run the counter yourself. Set the rate, the fee or the prize, and see why nobody asks the right question until somebody does.
+- The Archive: 30 real documents that moved fortunes. Guess what they said before you open them.
+Another 48 short facts are cut into stones around the valley. None of it is due on any day.
+
 Logging grows the forest
 Each day you log earns a seed, and a day under your limit earns another. Plant them where you like. As the trees add up, ten species come back to the valley, from mountain hares to a snow leopard. Walk up slowly to record one in your journal.
 

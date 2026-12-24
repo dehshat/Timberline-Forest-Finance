@@ -6,6 +6,8 @@ A visit is meant to take about five minutes: log the day, play the day's lesson,
 
 Timberline works fully offline. The Android build has no INTERNET permission, so nothing can leave the phone unless you export a backup yourself.
 
+Beyond the valley floor there are three places to wander when you feel like it. At the Fair you find the trick in an offer and learn why it sells you things. At Crooked Harbour you run the counter and see bad deals from the seller's side. The Archive holds 30 documents that moved fortunes. Another 48 short facts are cut into stones along the way.
+
 ## How the money and the valley connect
 
 | You do this | The valley does this |
@@ -47,7 +49,7 @@ npm test
 npm run check        # syntax check of every module
 ```
 
-The browser tests cover first run, the daily loop, all 42 lessons, beacons, editing entries, goals, the wait list, updating from version 3, and phones that can't draw 3D:
+The browser tests cover first run, the daily loop, all 42 lessons, the 70 games in the far places, the walk stick and the map, beacons, editing entries, goals, the wait list, updating from version 3, and phones that can't draw 3D:
 
 ```sh
 npm ci
