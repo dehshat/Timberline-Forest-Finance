@@ -1,0 +1,369 @@
+// The playable valley. It reads the app state, draws it, and reports what the player does.
+// It never changes the ledger: every action goes back through the callbacks.
+
+import { T, U, solid, halo, soft, paletteAt, clamp, lerp, smooth, rng, glowMat } from './gfx.js';
+import { heightAt, trailDist, inLake, regionAt, buildGround, buildWater, buildSky, CAMP, LAKE, BEACONS, GATES, SPINE, BOUNDS } from './land.js';
+import { flocks, KIND_BY_REGION, beacon, camp, cloudBank, ERRAND, goalCairn, wantLantern } from './props.js';
+import { ranger, ANIMAL, COMPANION, turn } from './fauna.js';
+import { beacons, campLevel, errandFor, residents, seedsLeft, treeSize } from '../game.js';
+import { haze } from '../money.js';
+import { ERRANDS, BEACON_NAME, SPECIES } from '../rules.js';
+import { dayOf } from '../util.js';
+
+const HOME = { hare: [9, 3], fox: [-16, 5], deer: [15, -7], owl: [-17, -9], otter: [2.2, -37], heron: [7.4, -49.5], goat: [-11, -80], eagle: [6, -78], bear: [18, -69], leopard: [-10, -105] };
+const SPAN = [[36, -15], [-24, -52], [-65, -84], [-97, -110]];
+const V3 = (x, y, z) => new T.Vector3(x, y, z);
+
+export function createValley(host, stick, cb) {
+  const renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  host.append(renderer.domElement);
+  const canvas = renderer.domElement;
+  canvas.setAttribute('role', 'img');
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
+  const scene = new T.Scene(); scene.fog = new T.Fog('#ffffff', 1, 100);
+  const cam = new T.PerspectiveCamera(52, 1, 0.3, 700);
+  const hemi = new T.HemisphereLight(), sun = new T.DirectionalLight();
+  sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.bias = -0.0012; sun.shadow.normalBias = 0.05;
+  Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, near: 1, far: 130 }); sun.shadow.camera.updateProjectionMatrix();
+  scene.add(hemi, sun, sun.target);
+
+  /* ---------- fixed scenery ---------- */
+  const ground = buildGround(), water = buildWater(), sky = buildSky(), F = flocks();
+  scene.add(ground.mesh, water.group, sky.group);
+  for (const f of [...Object.values(F.trees), ...Object.values(F.wild), F.snag, F.rock, F.bush, F.grass, ...F.flowers]) scene.add(f.m);
+  const clear = (x, z, m = 0) => !inLake(x, z, 1.6 + m) && Math.hypot(x - CAMP.x, z - CAMP.z) > 9 + m && BEACONS.every(b => Math.hypot(x - b.x, z - b.z) > 4 + m);
+  (function dress() {
+    const r = rng(77);
+    for (let i = 0; i < 1500; i++) {
+      const s = r() < 0.5 ? -1 : 1, x = s * (25 + Math.pow(r(), 1.4) * 34), z = 58 - r() * 190, y = heightAt(x, z);
+      if (inLake(x, z, 4) || y > 31 || z < -124 || (Math.abs(z - LAKE.z) < 5 && x > 26) || r() < smooth(16, 31, y) * 0.8 || (Math.abs(x) < 29 && r() < 0.6)) continue;
+      F.wild[y > 12 || r() < 0.35 ? 'spruce' : 'pine'].add(x, y - 0.25, z, 0.9 + r() * 0.95, r() * 6.3);
+    }
+    for (let i = 0; i < 80; i++) { const x = (r() - 0.5) * 70, z = 52 + r() * 8; F.wild.pine.add(x, heightAt(x, z) - 0.2, z, 1 + r() * 0.7, r() * 6); }
+    const inside = () => [(r() - 0.5) * 58, 40 - r() * 156];
+    for (let i = 0; i < 48; i++) { const [x, z] = inside(); if (clear(x, z, 1) && trailDist(x, z) > 2.5) F.snag.add(x, heightAt(x, z) - 0.1, z, 0.8 + r() * 0.6, r() * 6, (r() - 0.5) * 0.2); }
+    for (let i = 0; i < 230; i++) { const [x, z] = inside(); if (clear(x, z) && trailDist(x, z) > 2) F.rock.add(x, heightAt(x, z) - 0.12, z, 0.3 + r() * r() * (trailDist(x, z) < 6 ? 0.7 : z < -60 ? 2.6 : 1.5), r() * 6, r() * 0.5); }
+    for (let i = 0; i < 26; i++) { const a = r() * 6.3, d = LAKE.r + r() * 1.6, x = LAKE.x + Math.cos(a) * d, z = LAKE.z + Math.sin(a) * d / 0.92; F.rock.add(x, heightAt(x, z) - 0.1, z, 0.35 + r() * 0.8, r() * 6); }
+    for (let i = 0; i < 150; i++) { const s = r() < 0.5 ? -1 : 1, x = s * (9 + r() * 21), z = 40 - r() * 125; if (clear(x, z) && trailDist(x, z) > 2.4) F.bush.add(x, heightAt(x, z) - 0.05, z, 0.8 + r() * 0.9, r() * 6); }
+    // A few trees that made it through the fire, off the trail and near the edges.
+    for (let i = 0; i < 90; i++) { const s = r() < 0.5 ? -1 : 1, x = s * (14 + r() * 14), z = 38 - r() * 118; if (clear(x, z, 1) && trailDist(x, z) > 5) F.wild[z < -58 ? 'spruce' : 'pine'].add(x, heightAt(x, z) - 0.15, z, 0.75 + r() * 0.6, r() * 6); }
+    for (let i = 0; i < 6400; i++) { const [x, z] = inside(); if (z < -98 || !clear(x, z, -3) || trailDist(x, z) < 1.4) continue; F.grass.add(x, heightAt(x, z) - 0.03, z, 0.55 + r() * 0.75, r() * 6); }
+    for (let i = 0; i < 1100; i++) { const [x, z] = inside(); if (z < -92 || !clear(x, z) || trailDist(x, z) < 1.6) continue; F.flowers[i % 4].add(x, heightAt(x, z), z, 0.0001, r() * 6); }
+  })();
+  const grassBase = F.grass.items.map(i => i.s), cGreen = new T.Color('#86bb62'), cDry = new T.Color('#ffe9b0'), tint = new T.Color();
+  function greenGrass() {
+    F.grass.items.forEach((g, i) => { const l = ground.lifeAt(g.x, g.z); F.grass.set(i, grassBase[i] * (0.75 + l * 0.65)); F.grass.m.setColorAt(i, tint.copy(cDry).lerp(cGreen, l)); });
+    if (F.grass.m.instanceColor) F.grass.m.instanceColor.needsUpdate = true;
+    F.flowers.forEach(f => f.items.forEach((g, i) => f.set(i, ground.lifeAt(g.x, g.z) > 0.32 ? 0.9 : 0)));
+  }
+
+  const beaconObj = BEACONS.map(b => { const o = beacon(); o.position.set(b.x, heightAt(b.x, b.z), b.z); scene.add(o); return o; });
+  const base = camp(); base.group.position.set(CAMP.x, heightAt(CAMP.x, CAMP.z), CAMP.z); scene.add(base.group);
+  const clouds = GATES.map(z => { const c = cloudBank(z, heightAt); scene.add(c.mesh); return c; });
+  const fireLight = new T.PointLight('#ff9a4a', 0, 20, 1.6); fireLight.position.set(CAMP.x, heightAt(CAMP.x, CAMP.z) + 1.6, CAMP.z - 2.4); scene.add(fireLight);
+
+  // Motes by day, fireflies by night, always around the player.
+  const N = 90, mp = new Float32Array(N * 3), mr = rng(5), seeds = Array.from({ length: N }, () => [mr() * 34 - 17, mr() * 6, mr() * 34 - 17, mr() * 9]);
+  const motes = new T.Points(new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(mp, 3)), new T.PointsMaterial({ map: soft(), size: 0.22, transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false, opacity: 0.6 }));
+  motes.frustumCulled = false; scene.add(motes);
+  const birds = new T.Group();
+  for (let i = 0; i < 7; i++) { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute([0, 0, 0, -1.1, 0.25, 0.5, -0.1, 0, 0.45, 0, 0, 0, 0.1, 0, 0.45, 1.1, 0.25, 0.5], 3)); birds.add(new T.Mesh(g, new T.MeshBasicMaterial({ color: '#33424c', side: T.DoubleSide, fog: false }))); }
+  scene.add(birds);
+
+  /* ---------- player and companion ---------- */
+  const me = ranger(); scene.add(me);
+  const pos = V3(CAMP.x + 0.6, 0, CAMP.z + 5.2); let vel = 0, heading = Math.PI; me.rotation.y = Math.PI;
+  let pal = null, palKind = '', petV = 0, petPos = V3(pos.x + 1.2, 0, pos.z + 0.6);
+  let S = null, today = dayOf(), animals = [], spots = [], lanterns = [], cairns = [], marker = null, treeRef = null;
+  const treeShown = [];
+
+  /* ---------- sync with the app state ---------- */
+  function spotPlaces(e) {
+    const r = rng(e.seed), [a, b] = SPAN[e.region];
+    return e.done.map((_, i) => {
+      for (let k = 0; k < 40; k++) {
+        const z = lerp(a, b, (i + 0.25 + r() * 0.5) / 3);
+        let sx = 0; for (let j = 0; j < SPINE.length - 1; j++) if (z <= SPINE[j][1] && z >= SPINE[j + 1][1]) sx = lerp(SPINE[j][0], SPINE[j + 1][0], (SPINE[j][1] - z) / (SPINE[j][1] - SPINE[j + 1][1]));
+        const x = clamp(sx + (r() < 0.5 ? -1 : 1) * (3.5 + r() * 6), -24, 24);
+        if (clear(x, z, 0.5)) return { x, z };
+      }
+      return { x: SPINE[2][0], z: (a + b) / 2 };
+    });
+  }
+  function setTreeSize(t, s) { F.trees[t.k].set(t.i, s * t.v); }
+  function buildTrees() {
+    Object.values(F.trees).forEach(f => f.clear()); ground.clear(); treeShown.length = 0;
+    for (const t of S.trees) addTree(t, treeSize(t, today));
+    greenGrass();
+  }
+  function addTree(t, size) {
+    const h = rng(Math.round(t.x * 91 + t.z * 57)), v = 0.82 + h() * 0.36;
+    const i = F.trees[t.k].add(t.x, heightAt(t.x, t.z) - 0.08, t.z, size * v, h() * 6.3);
+    treeShown.push({ k: t.k, i, v, s: size, to: treeSize(t, today) });
+    ground.enliven(t.x, t.z, 0.6 + 0.6 * size);
+  }
+  function refresh(state, now = Date.now()) {
+    S = state; today = dayOf(now);
+    if (treeRef !== S || S.trees.length < treeShown.length) { treeRef = S; buildTrees(); }
+    else if (S.trees.length > treeShown.length) { for (const t of S.trees.slice(treeShown.length)) addTree(t, 0.02); greenGrass(); }
+    S.trees.forEach((t, i) => { treeShown[i].to = treeSize(t, today); });
+    const bs = beacons(S);
+    beaconObj.forEach((b, i) => { b.userData.setReady(bs[i].ready); b.userData.setLit(bs[i].lit); });
+    clouds.forEach((c, i) => { const want = S.regions > i + 1; if (want && !c.opened()) c.open(!c.seen); else if (!want && c.opened()) c.close(); c.seen = true; });
+    base.setLevel(campLevel(S));
+    if (palKind !== S.companion) { if (pal) scene.remove(pal); pal = COMPANION[S.companion](); pal.position.copy(petPos); scene.add(pal); palKind = S.companion; }
+    const here = residents(S).map(s => s.id);
+    animals = animals.filter(a => here.includes(a.id) || (scene.remove(a.o), false));
+    for (const id of here) if (!animals.some(a => a.id === id)) {
+      const o = ANIMAL[id](), [x, z] = HOME[id]; o.position.set(x, heightAt(x, z), z); o.rotation.y = Math.random() * 6; scene.add(o);
+      const star = halo('#ffd27a', 1.1, 0.8); star.position.y = 2.4; o.add(star); star.scale.setScalar(0.7 / o.scale.x); star.position.y = 1.9 + (id === 'eagle' ? 5.5 : 0);
+      animals.push({ id, o, star, home: [x, z], to: null, wait: Math.random() * 4, v: 0 });
+    }
+    animals.forEach(a => { a.star.visible = S.sightings[a.id]?.last !== today; });
+    const e = errandFor(S, today), key = e.day + e.kind + e.region;
+    if (spots.key !== key) {
+      spots.forEach(s => scene.remove(s.o)); const pl = spotPlaces(e);
+      spots = pl.map(p => { const o = ERRAND[e.kind](); o.position.set(p.x, heightAt(p.x, p.z), p.z); o.rotation.y = 0.4; const ring = new T.Mesh(new T.TorusGeometry(1.25, 0.05, 5, 32).rotateX(Math.PI / 2), glowMat('#ffd07a', 0.9)); ring.position.y = 0.3;
+        const ray = halo('#ffd07a', 1, 0.35); ray.scale.set(1.1, 15, 1); ray.position.y = 6; o.add(ring, ray); scene.add(o); return { ...p, o, ring, ray }; });
+      spots.key = key;
+    }
+    spots.forEach((s, i) => { s.o.userData.done(e.done[i]); s.ring.visible = s.ray.visible = !e.done[i] && !tour; });
+    const waiting = S.wants.filter(w => w.state === 'waiting').length;
+    while (lanterns.length < Math.min(6, waiting)) { const l = wantLantern(); scene.add(l); lanterns.push(l); }
+    lanterns.forEach((l, i) => { l.visible = i < waiting; });
+    const done = S.goals.filter(g => g.doneAt).length;
+    while (cairns.length < Math.min(8, done)) { const i = cairns.length, c = goalCairn(['#e07a55', '#f0c060', '#8fc49a', '#7fa9c0'][i % 4]), x = 5 + (i % 4) * 2.4, z = -110 - Math.floor(i / 4) * 2.6; c.position.set(x, heightAt(x, z) - 0.1, z); scene.add(c); cairns.push(c); }
+    U.uWind.value = S.settings.calm ? 0.25 : 1; motes.visible = !S.settings.calm;
+    relight(now); applyDetail(); resize();
+  }
+  let glow = 0;
+  function relight(now = Date.now()) {
+    const d = new Date(now), hr = forceHour ?? d.getHours() + d.getMinutes() / 60, hz = S ? haze(S, today) : 0, p = paletteAt(hr, hz);
+    scene.fog.color.copy(p.fog); U.uSunFog.value.copy(p.sunFog); U.uRim.value.copy(p.sunFog).multiplyScalar(0.75); U.uHaze.value = hz;
+    U.uFog.value.set(0.0048 + hz * 0.012, 0.045);
+    hemi.color.copy(p.hs); hemi.groundColor.copy(p.hg); hemi.intensity = p.hi; sun.color.copy(p.sun); sun.intensity = p.sunI * (1 - hz * 0.4);
+    const day = clamp((hr - 5) / 15), low = hr > 8 && hr < 16.5 ? 1 : 0.35;
+    U.uSunDir.value.set(lerp(0.55, -0.42, day), hr > 20 || hr < 5.4 ? 0.36 : low > 0.5 ? 0.55 : 0.17, -0.85).normalize();
+    sun.userData.dir = V3(lerp(0.75, -0.75, day), low > 0.5 ? 1 : 0.62, 0.42).normalize();
+    sky.apply(p); water.uni.uSky.value.copy(p.mid).lerp(p.low, 0.5); water.uni.uDeep.value.set('#2f7280').multiply(new T.Color().setScalar(0.45).lerp(p.hs, 0.7));
+    clouds.forEach(c => c.tint(p)); glow = p.glow; motes.material.color.set(glow > 0.6 ? '#ffe28a' : '#fff3cf'); motes.material.opacity = glow > 0.6 ? 0.95 : 0.4;
+  }
+  let forceHour = null;
+
+  /* ---------- size and detail ---------- */
+  let dprCap = 2, slow = 0, frames = 0, tier = 2, lastDetail = '';
+  function applyDetail() {
+    const d = S.settings.detail; if (d === lastDetail) return; lastDetail = d;
+    tier = d === 'low' ? 0 : 2; setTier();
+  }
+  function setTier() {
+    dprCap = [1, 1.4, 2][tier]; renderer.shadowMap.enabled = tier > 0; sun.castShadow = tier > 0;
+    F.grass.m.count = Math.floor(F.grass.items.length * [0.4, 0.75, 1][tier]);
+    scene.traverse(o => { if (o.material) for (const m of [].concat(o.material)) m.needsUpdate = true; }); resize();
+  }
+  let pad = 0, lastSize = '';
+  function resize() {
+    const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return;
+    const dpr = Math.min(devicePixelRatio || 1, dprCap), k = [w, h, dpr, pad].join(); if (k === lastSize) return; lastSize = k;
+    renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); cam.aspect = w / h;
+    // Shift the picture up so the player stands clear of the bottom panel.
+    cam.fov = w > h ? 46 : 54; cam.setViewOffset(w, h, 0, pad ? pad * 0.6 + 38 : 0, w, h); cam.updateProjectionMatrix();
+  }
+  const ro = new ResizeObserver(resize); ro.observe(host);
+
+  /* ---------- moving ---------- */
+  const input = { x: 0, y: 0 }, keys = new Set(); let route = null, routeDone = null, ptr = null, yaw = 0, turnBy = 0;
+  const north = () => (S.regions >= 4 ? BOUNDS.north : GATES[S.regions - 1] + 2.5);
+  function pushOut(p) {
+    p.x = clamp(p.x, -27, 27); p.z = clamp(p.z, north(), BOUNDS.south - 2);
+    const ld = Math.hypot(p.x - LAKE.x, (p.z - LAKE.z) * 0.92), R = LAKE.r - 0.6;
+    if (ld < R) { const k = R / (ld || 1); p.x = LAKE.x + (p.x - LAKE.x) * k; p.z = LAKE.z + (p.z - LAKE.z) * k; }
+    for (const [x, z, r] of [...base.colliders().map(([x, z, r]) => [x + CAMP.x, z + CAMP.z, r]), ...BEACONS.map(b => [b.x, b.z, 2.2])]) {
+      const dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz) || 0.01; if (d < r) { p.x = x + dx / d * r; p.z = z + dz / d * r; }
+    }
+  }
+  function goTo(x, z, stop = 0.5, done = null) {
+    const pts = [];
+    if (Math.abs(z - pos.z) > 14) { const mid = SPINE.filter(([, sz]) => (z < pos.z ? sz < pos.z - 3 && sz > z + 3 : sz > pos.z + 3 && sz < z - 3)); if (z > pos.z) mid.reverse(); pts.push(...mid.filter(([a, b]) => BEACONS.every(q => q.x !== a || q.z !== b)).map(([a, b]) => ({ x: a, z: b, r: 2 }))); }
+    pts.push({ x, z, r: stop }); route = pts; routeDone = done; route.t = 0;
+  }
+  function plantSpot(also = []) {
+    const ok = (x, z) => Math.abs(x) < 26 && z > north() - 1 && z < 40 && !inLake(x, z, 1.8) && trailDist(x, z) > 1.6 && Math.hypot(x - CAMP.x, z - CAMP.z) > 8.6 && BEACONS.every(b => Math.hypot(x - b.x, z - b.z) > 4) && [...S.trees, ...also].every(t => Math.hypot(t.x - x, t.z - z) > 2.1);
+    for (const r of [1.7, 2.6, 3.8]) for (const a of [0, 0.7, -0.7, 1.4, -1.4]) { const x = pos.x + Math.sin(heading + a) * r, z = pos.z + Math.cos(heading + a) * r; if (ok(x, z)) return { x, z }; }
+    return null;
+  }
+  const kindFor = (z, i = 0) => { const k = KIND_BY_REGION[regionAt(z)]; return k[(S.trees.length + i) % k.length]; };
+  // Places older progress into the valley without asking for a tap per tree.
+  function scatter(n) {
+    const r = rng(41 + S.trees.length), out = [];
+    for (let i = 0; i < n * 60 && out.length < n; i++) { const x = (r() - 0.5) * 46, z = lerp(34, north() + 3, r()); if (trailDist(x, z) > 2 && clear(x, z) && [...S.trees, ...out].every(t => Math.hypot(t.x - x, t.z - z) > 2.4)) out.push({ x, z, k: kindFor(z, i) }); }
+    return out;
+  }
+
+  /* ---------- pointer: drag to walk, tap to go there ---------- */
+  const knob = stick.firstElementChild;
+  const down = e => { if (ptr || cine) { if (cine?.skip) cine.t = 1e9; return; } ptr = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), drag: false }; try { canvas.setPointerCapture(e.pointerId); } catch { /* synthetic pointer */ } };
+  const move = e => {
+    if (!ptr || e.pointerId !== ptr.id) return;
+    const dx = e.clientX - ptr.x, dy = e.clientY - ptr.y, d = Math.hypot(dx, dy);
+    if (!ptr.drag && d > 9) { ptr.drag = true; route = null; const b = host.getBoundingClientRect(); stick.hidden = false; stick.style.transform = `translate(${ptr.x - b.left}px,${ptr.y - b.top}px)`; }
+    if (ptr.drag) { const m = Math.min(1, d / 52), k = d ? m / d : 0; input.x = dx * k; input.y = dy * k; knob.style.transform = `translate(${input.x * 42}px,${input.y * 42}px)`; }
+  };
+  const up = e => {
+    if (!ptr || e.pointerId !== ptr.id) return;
+    if (!ptr.drag && performance.now() - ptr.t < 400) tap(e.clientX, e.clientY);
+    ptr = null; input.x = input.y = 0; stick.hidden = true;
+  };
+  function tap(cx, cy) {
+    const b = host.getBoundingClientRect(), ray = new T.Raycaster(); ray.setFromCamera(new T.Vector2((cx - b.left) / b.width * 2 - 1, 1 - (cy - b.top) / b.height * 2), cam);
+    const o = ray.ray.origin, d = ray.ray.direction;
+    for (let t = 2; t < 90; t += 0.4) { const x = o.x + d.x * t, y = o.y + d.y * t, z = o.z + d.z * t; if (y < heightAt(x, z)) { goTo(clamp(x, -26, 26), clamp(z, north(), 41), 0.4); ping(x, z); return; } }
+  }
+  const pingM = new T.Mesh(new T.TorusGeometry(0.6, 0.05, 5, 28).rotateX(Math.PI / 2), glowMat('#fff2c8', 0.9)); pingM.visible = false; scene.add(pingM); let pingT = 0;
+  function ping(x, z) { pingM.position.set(x, heightAt(x, z) + 0.2, z); pingT = 1; pingM.visible = true; }
+  canvas.addEventListener('pointerdown', down); canvas.addEventListener('pointermove', move); canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
+  const KEY = { ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd', ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r' };
+  addEventListener('keydown', e => { if (paused || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || document.querySelector('dialog[open]')) return; const k = KEY[e.code]; if (k) { keys.add(k); route = null; if (e.code.startsWith('Arrow')) e.preventDefault(); } else if (e.code === 'KeyE') act(); });
+  addEventListener('keyup', e => keys.delete(KEY[e.code])); addEventListener('blur', () => keys.clear());
+
+  /* ---------- what can be done here ---------- */
+  let action = null, tour = null, busy = 0;
+  function findAction() {
+    if (cine || !S) return null;
+    if (tour === 'walk') return null;
+    const near = (x, z) => Math.hypot(pos.x - x, pos.z - z);
+    if (!tour) {
+      const b = beacons(S).find(b => b.ready && near(BEACONS[b.i].x, BEACONS[b.i].z) < 5.5); if (b) return { kind: 'light', id: b.i, label: `Light the ${BEACON_NAME[b.i].toLowerCase()}` };
+      const e = S.errand, i = spots.findIndex((s, i) => !e.done[i] && near(s.x, s.z) < 2.8); if (i >= 0) return { kind: 'spot', id: i, label: `${ERRANDS[e.kind].verb} the ${ERRANDS[e.kind].one}` };
+      const a = animals.find(a => a.star.visible && near(a.o.position.x, a.o.position.z) < (a.id === 'eagle' ? 10 : 5.5)); if (a) return { kind: 'sight', id: a.id, label: `Record the ${SPECIES.find(s => s.id === a.id).name.toLowerCase()}` };
+    }
+    if (seedsLeft(S, today) > 0 && (!tour || tour === 'plant')) { const p = plantSpot(); return p ? { kind: 'plant', id: 0, label: !tour && seedsLeft(S, today) > 5 ? 'Plant 3 seeds here' : 'Plant a seed here' } : { kind: 'plant', id: -1, label: 'Step onto open ground to plant', off: true }; }
+    return null;
+  }
+  function act() {
+    const a = findAction(); if (!a || a.off || busy > 0) return;
+    busy = 0.55; me.userData.act(); route = null;
+    if (a.kind === 'plant') { const n = !tour && seedsLeft(S, today) > 5 ? 3 : 1, got = [];
+      for (let i = 0; i < n; i++) { const p = plantSpot(got); if (!p) break; got.push({ x: +p.x.toFixed(2), z: +p.z.toFixed(2), k: kindFor(p.z, i) }); burst(p.x, p.z, '#b7e08a', 8); }
+      cb.plant(got); }
+    if (a.kind === 'spot') { const s = spots[a.id]; burst(s.x, s.z, '#ffd27a'); cb.spot(a.id); }
+    if (a.kind === 'sight') { const o = animals.find(x => x.id === a.id).o.position; burst(o.x, o.z, '#ffe9b0'); cb.sight(a.id); }
+    if (a.kind === 'light') { cb.light(a.id); }
+    emit(true);
+  }
+  let lastA = '';
+  function emit(force) { action = findAction(); const k = JSON.stringify(action); if (force || k !== lastA) { lastA = k; cb.action(action); } }
+
+  // Rising sparks for anything finished.
+  const sparks = Array.from({ length: 26 }, () => { const s = halo('#fff', 0.3, 0); scene.add(s); return { s, l: 0, v: V3(0, 0, 0) }; });
+  function burst(x, z, c, n = 14) { const y = heightAt(x, z); sparks.filter(p => p.l <= 0).slice(0, n).forEach((p, i) => { p.l = 1; p.s.material.color.set(c); p.s.position.set(x, y + 0.3, z); const a = i / n * 6.28; p.v.set(Math.cos(a) * 1.4, 2 + (i % 4) * 0.8, Math.sin(a) * 1.4); }); }
+
+  /* ---------- camera moves ---------- */
+  let cine = null; const camPos = V3(0, 8, 50), camLook = V3(0, 3, 0);
+  function play(shots, done, skip = true) { cine = { shots, i: 0, t: 0, done, skip, from: camPos.clone(), fromL: camLook.clone() }; route = null; input.x = input.y = 0; emit(true); }
+  const at = (x, z, up = 0) => V3(x, heightAt(x, z) + up, z);
+  function showBeacons(done) {
+    play([...BEACONS.map((b, i) => ({ p: at(b.x + (i % 2 ? 7 : -7), b.z + 15, 6 + i), l: at(b.x, b.z, 4), d: i ? 1.9 : 1.6 })), { back: 1, d: 1.6 }], done);
+  }
+  function showLight(i, done) {
+    const b = BEACONS[i], s = [{ p: at(b.x + 4.5, b.z + 10, 4.5), l: at(b.x, b.z, 3.6), d: 1 }, { hold: 1.6 }];
+    if (i < 3) s.push({ p: at(b.x * 0.4, b.z + 13, 9), l: at(0, GATES[i] - 16, 6), d: 1.6 }, { hold: 1.8 });
+    else s.push({ p: at(-9, -98, 16), l: at(0, -114, 5), d: 2.4 }, { hold: 2 });
+    play([...s, { back: 1, d: 1.4 }], done, false);
+  }
+  const want = { p: V3(0, 0, 0), l: V3(0, 0, 0) };
+  function follow() {
+    const a = yaw, dist = 11.5, hgt = 4.9;
+    want.p.set(pos.x + Math.sin(a) * dist, pos.y + hgt, pos.z + Math.cos(a) * dist); want.p.y = Math.max(want.p.y, heightAt(want.p.x, want.p.z) + 2.2);
+    want.l.set(want.p.x - Math.sin(a) * 20, want.p.y - 0.8, want.p.z - Math.cos(a) * 20);
+  }
+
+  /* ---------- frame ---------- */
+  let paused = true, last = 0, raf = 0, clock = 0, acc = 0, skipF = false;
+  function frame(ms) {
+    if (paused) return; raf = requestAnimationFrame(frame);
+    if (S?.settings.calm && (skipF = !skipF)) return;
+    const raw = ms - last; last = ms; step(Math.min(0.05, raw / 1000)); renderer.render(scene, cam);
+    // Drop one detail step after a sustained slow stretch.
+    if (S?.settings.detail === 'auto' && !S.settings.calm && raw < 400) { frames++; slow += raw; if (frames >= 90) { if (slow / frames > 27 && tier > 0) { tier--; setTier(); } frames = slow = 0; } }
+  }
+  function step(dt) {
+    if (!S) return; clock += dt; U.uTime.value = clock; busy = Math.max(0, busy - dt);
+    let ix = input.x + (keys.has('r') ? 1 : 0) - (keys.has('l') ? 1 : 0), iy = input.y + (keys.has('d') ? 1 : 0) - (keys.has('u') ? 1 : 0);
+    let mag = Math.min(1, Math.hypot(ix, iy)), dir = heading, speed = 6.6;
+    if (cine) mag = 0;
+    if (mag > 0.08) { dir = Math.atan2(ix, iy) + yaw; } else if (route && !cine) {
+      const w = route[0], dx = w.x - pos.x, dz = w.z - pos.z, d = Math.hypot(dx, dz); route.t += dt;
+      if (d < w.r || route.t > 9) { route.shift(); route.t = 0; if (!route.length) { route = null; const f = routeDone; routeDone = null; f?.(); } mag = route ? 1 : 0; } else { mag = 1; dir = Math.atan2(dx, dz); speed = 8.2; }
+    } else mag = 0;
+    if (busy > 0) mag = 0;
+    vel = lerp(vel, mag * speed, 1 - Math.exp(-dt * 9));
+    if (mag > 0.05) heading = dir;
+    if (vel > 0.05) { const f = me.rotation.y; pos.x += Math.sin(f) * vel * dt; pos.z += Math.cos(f) * vel * dt; pushOut(pos); }
+    turn(me, heading, 1 - Math.exp(-dt * 11));
+    const gy = heightAt(pos.x, pos.z); pos.y = vel < 0.05 && Math.abs(pos.y - gy) > 3 ? gy : lerp(pos.y, gy, 1 - Math.exp(-dt * 16)); me.position.copy(pos); me.userData.tick(clock, dt, vel);
+    // The camera leans toward where you walk and settles back to face the mountain.
+    let off = Math.atan2(Math.sin(heading - Math.PI), Math.cos(heading - Math.PI));
+    turnBy = mag > 0.05 ? (Math.abs(off) < 2 ? clamp(off, -1, 1) * 0.55 : turnBy) : 0; yaw = lerp(yaw, turnBy, 1 - Math.exp(-dt * (mag > 0.05 ? 1.1 : 0.7)));
+    if (pal) {
+      const tx = pos.x - Math.sin(me.rotation.y - 0.7) * 1.7, tz = pos.z - Math.cos(me.rotation.y - 0.7) * 1.7, dx = tx - petPos.x, dz = tz - petPos.z, d = Math.hypot(dx, dz);
+      const v = d > 26 ? (petPos.set(tx, 0, tz), 0) : d > 0.5 ? Math.min(9.5, d * 3.4) : 0; petV = lerp(petV, v, 1 - Math.exp(-dt * 7));
+      if (d > 0.3) { petPos.x += dx / d * petV * dt; petPos.z += dz / d * petV * dt; turn(pal, Math.atan2(dx, dz), 1 - Math.exp(-dt * 8)); } else turn(pal, me.rotation.y, 1 - Math.exp(-dt * 2));
+      pal.position.set(petPos.x, heightAt(petPos.x, petPos.z), petPos.z); pal.userData.tick(clock, dt, petV);
+    }
+    for (const a of animals) {
+      const o = a.o;
+      if (a.id === 'eagle') { const k = clock * 0.22, x = a.home[0] + Math.cos(k) * 9, z = a.home[1] + Math.sin(k) * 9; o.position.set(x, lerp(o.position.y, heightAt(x, z) + 1, 0.02), z); o.rotation.y = -k; o.userData.tick(clock, dt, 3); continue; }
+      if (a.to) { const dx = a.to[0] - o.position.x, dz = a.to[1] - o.position.z, d = Math.hypot(dx, dz); if (d < 0.4) { a.to = null; a.wait = 2 + Math.random() * 6; } else { a.v = lerp(a.v, 1.7, dt * 3); turn(o, Math.atan2(dx, dz), dt * 4); o.position.x += Math.sin(o.rotation.y) * a.v * dt; o.position.z += Math.cos(o.rotation.y) * a.v * dt; } }
+      else { a.v = lerp(a.v, 0, dt * 6); a.wait -= dt; if (Math.hypot(pos.x - o.position.x, pos.z - o.position.z) < 6) { turn(o, Math.atan2(pos.x - o.position.x, pos.z - o.position.z), dt * 3); a.wait = Math.max(a.wait, 1.5); } else if (a.wait < 0) { const q = Math.random() * 6.3, r = Math.random() * (a.id === 'heron' ? 1.2 : 5), x = a.home[0] + Math.cos(q) * r, z = a.home[1] + Math.sin(q) * r; if (!inLake(x, z, 0.4)) a.to = [x, z]; else a.wait = 1; } }
+      o.position.y = heightAt(o.position.x, o.position.z); o.userData.tick(clock + a.home[0], dt, a.v);
+    }
+    let grew = false;
+    treeShown.forEach(t => { if (t.s < t.to - 0.002) { t.s = Math.min(t.to, t.s + dt * 0.45); setTreeSize(t, t.s * (1 + Math.sin(clamp((t.to - t.s) * 6) * 3.1) * 0.08)); grew = true; } });
+    if (grew && Math.random() < 0.05) greenGrass();
+    beaconObj.forEach(b => b.userData.tick(clock)); base.tick(clock, glow); clouds.forEach(c => c.tick(clock, dt));
+    spots.forEach((s, i) => { s.o.userData.tick?.(clock); if (s.ring.visible) { const k = 1 + Math.sin(clock * 2.6 + i) * 0.08; s.ring.scale.set(k, 1, k); } });
+    if (marker) { const k = 1 + Math.sin(clock * 3) * 0.09; marker.children[0].scale.set(k, 1, k); if (Math.hypot(pos.x - marker.position.x, pos.z - marker.position.z) < 2.2) { const f = marker.userData.f; burst(marker.position.x, marker.position.z, '#ffd27a'); scene.remove(marker); marker = null; route = null; f(); } }
+    lanterns.forEach((l, i) => l.position.set(CAMP.x - 7.6 + i * 1.5, heightAt(CAMP.x, CAMP.z) + 4.4 + Math.sin(clock * 0.8 + i * 1.7) * 0.25 + (i % 2) * 0.7, CAMP.z - 4.6 + Math.sin(i * 2) * 0.8));
+    fireLight.intensity = (4 + glow * 22) * (0.9 + Math.sin(clock * 11) * 0.07);
+    if (motes.visible) { for (let i = 0; i < N; i++) { const [x, y, z, p] = seeds[i], k = clock * 0.25 + p, wx = ((x + k * 0.8 - pos.x + 1700) % 34) - 17 + pos.x, wz = ((z - pos.z + 1700) % 34) - 17 + pos.z; mp.set([wx + Math.sin(k * 2 + p) * 0.6, pos.y + y * (glow > 0.6 ? 0.5 : 1) + Math.sin(k * 3) * 0.5 + 0.4, wz + Math.cos(k * 1.6) * 0.6], i * 3); } motes.geometry.attributes.position.needsUpdate = true; }
+    birds.children.forEach((b, i) => { const k = clock * 0.035 + i * 0.03, side = i % 2 ? 1 : -1; b.position.set(Math.sin(k) * 75 + side * Math.ceil(i / 2) * 2.6, 44 + Math.sin(clock * 0.4 + i) * 0.8, -62 + Math.cos(k) * 26 + Math.ceil(i / 2) * 2); b.rotation.y = k * 1; b.scale.set(1, 1 + Math.sin(clock * 6 + i) * 2.4, 1); });
+    sparks.forEach(p => { if (p.l > 0) { p.l -= dt * 0.85; p.v.y -= dt * 1.4; p.s.position.addScaledVector(p.v, dt); p.s.material.opacity = Math.max(0, p.l); p.s.scale.setScalar(0.18 + p.l * 0.34); } });
+    if (pingT > 0) { pingT -= dt * 1.3; pingM.scale.setScalar(1.7 - pingT); pingM.material.opacity = Math.max(0, pingT); pingM.visible = pingT > 0; }
+
+    follow();
+    if (cine) {
+      const s = cine.shots[cine.i], d = s.hold || s.d, P = s.back ? want.p : s.p, L = s.back ? want.l : s.l; cine.t += dt; const k = clamp(cine.t / d), q = k * k * (3 - 2 * k);
+      if (!s.hold) { camPos.lerpVectors(cine.from, P, q); camLook.lerpVectors(cine.fromL, L, q); }
+      if (k >= 1) { cine.i++; cine.t = cine.t > 1e8 ? 1e9 : 0; cine.from.copy(camPos); cine.fromL.copy(camLook); if (cine.i >= cine.shots.length) { const f = cine.done; cine = null; f?.(); emit(true); } }
+    } else { const k = 1 - Math.exp(-dt * 4.2); camPos.lerp(want.p, k); camLook.lerp(want.l, k); }
+    cam.position.copy(camPos); cam.lookAt(camLook);
+    sun.target.position.set(pos.x, pos.y, pos.z - 6); sun.position.copy(sun.target.position).addScaledVector(sun.userData.dir, 60);
+    acc += dt; if (acc > 0.12) { acc = 0; emit(); if (Math.random() < 0.002) relight(); }
+  }
+
+  return {
+    refresh, act, showBeacons, showLight, scatter,
+    start() { if (!paused) return; paused = false; last = performance.now(); resize(); if (S) relight(); follow(); if (camPos.distanceTo(want.p) > 60) { camPos.copy(want.p); camLook.copy(want.l); } raf = requestAnimationFrame(frame); },
+    stop() { paused = true; cancelAnimationFrame(raf); input.x = input.y = 0; ptr = null; stick.hidden = true; keys.clear(); },
+    setPad(px) { if (px !== pad) { pad = px; resize(); } },
+    setTour(t) { tour = t; if (S) spots.forEach((s, i) => { s.ring.visible = s.ray.visible = !S.errand.done[i] && !tour; }); emit(true); },
+    // A ring to walk into, used by the first tour step.
+    setMarker(f) {
+      if (marker) scene.remove(marker); marker = new T.Group(); const x = 5.5, z = 13.5; marker.position.set(x, heightAt(x, z) + 0.25, z);
+      marker.add(new T.Mesh(new T.TorusGeometry(1.6, 0.08, 6, 40).rotateX(Math.PI / 2), glowMat('#ffc862', 0.95))); const h = halo('#ffc862', 1, 0.5); h.scale.set(2.4, 16, 1); h.position.y = 6; marker.add(h); marker.userData.f = f; scene.add(marker);
+    },
+    take(where) {
+      if (cine) return;
+      if (where === 'marker' && marker) goTo(marker.position.x, marker.position.z, 1);
+      if (where === 'errand') { const i = spots.map((s, i) => [i, S.errand.done[i] ? 1e9 : Math.hypot(s.x - pos.x, s.z - pos.z)]).sort((a, b) => a[1] - b[1])[0]; if (i[1] < 1e9) goTo(spots[i[0]].x, spots[i[0]].z, 2); }
+      if (where === 'beacon') { const b = beacons(S).find(b => b.ready); if (b) goTo(BEACONS[b.i].x, BEACONS[b.i].z + 2.6, 1); }
+      if (where === 'plant') { if (!plantSpot()) { const p = scatter(12).sort((a, b) => Math.hypot(a.x - pos.x, a.z - pos.z) - Math.hypot(b.x - pos.x, b.z - pos.z))[0]; if (p) goTo(p.x, p.z, 1); } }
+      const a = animals.find(a => a.id === where); if (a) goTo(a.o.position.x, a.o.position.z, 4);
+    },
+    skip() { if (cine?.skip) { cine.i = cine.shots.length - 1; cine.t = 0; cine.from.copy(camPos); cine.fromL.copy(camLook); } },
+    cheer() { burst(pos.x, pos.z, '#ffd27a', 24); },
+    hour(h) { forceHour = h; relight(); },
+    debug: { pos, cam, step: (n = 1, dt = 0.05) => { for (let i = 0; i < n; i++) step(dt); renderer.render(scene, cam); }, info: () => renderer.info.render, place(x, z, h = Math.PI) { pos.set(x, heightAt(x, z), z); heading = h; me.rotation.y = h; petPos.set(x + 1.5, 0, z + 0.4); yaw = 0; follow(); camPos.copy(want.p); camLook.copy(want.l); }, view(p, l) { cine = { shots: [{ hold: 1e6 }], i: 0, t: 0, from: camPos, fromL: camLook }; camPos.set(...p); camLook.set(...l); }, free() { cine = null; }, spots: () => spots, tier: () => tier },
+  };
+}

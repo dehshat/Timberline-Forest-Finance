@@ -21,8 +21,8 @@ android {
         applicationId = "io.github.dehshat.timberline.trail"
         minSdk = 26
         targetSdk = 36
-        versionCode = 16
-        versionName = "3.0.1"
+        versionCode = 17
+        versionName = "4.0.0"
     }
 
     signingConfigs {

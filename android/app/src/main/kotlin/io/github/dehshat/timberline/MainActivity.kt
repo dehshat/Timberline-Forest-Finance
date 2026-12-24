@@ -77,7 +77,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
         )
         super.onCreate(savedInstanceState)
         handleIntent(intent)
@@ -148,7 +148,7 @@ class MainActivity : ComponentActivity() {
             }
         })
 
-        // Everything the page needs is in localStorage, so a fresh load is always correct.
+        // Everything the page needs is on disk, so a fresh load is always correct.
         web.loadUrl(START_URL)
     }
 
@@ -312,7 +312,7 @@ class MainActivity : ComponentActivity() {
         }
 
         // If the system kills the page's renderer (low memory, crash), rebuild the screen
-        // instead of taking the whole app down. The ledger is safe in local storage.
+        // instead of taking the whole app down. The ledger is safe on disk.
         override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
             if (view != web) return false
             webGone = true
@@ -327,7 +327,7 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         private const val START_URL = "https://${WebViewAssetLoader.DEFAULT_DOMAIN}/assets/www/index.html"
-        private const val NIGHT = 0xFF0E181C.toInt()
+        private const val NIGHT = 0xFF17302B.toInt()
         private const val MAX_IMPORT = 8 * 1024 * 1024
     }
 }

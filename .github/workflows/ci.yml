@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   web:
-    name: Web app and Lookout model
+    name: Web app
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -42,7 +42,7 @@ jobs:
           java-version: 21
       - uses: android-actions/setup-android@v4
         with:
-          packages: platforms;android-37 build-tools;37.0.0
+          packages: platforms;android-37.0 build-tools;37.0.0
       - uses: gradle/actions/setup-gradle@v6
       - name: Build and lint
         working-directory: android

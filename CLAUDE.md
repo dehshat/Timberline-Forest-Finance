@@ -1,17 +1,21 @@
 # Timberline
 
-Offline-first, privacy-first gamified expense and savings tracker. Spending restraint grows an alpine forest and draws wildlife back. Overspending brings haze, and the wildlife retreats.
+Offline-first, privacy-first savings goal and expense log inside a small 3D alpine valley. Saving lights beacons that clear cloud off the mountain. Logging earns seeds, seeds become trees, trees bring wildlife back. Spending ahead of the month brings haze. `docs/design.md` has the rules.
 
 ## Product rules
 - **Offline-first:** the app must work fully with no network. Local storage is the source of truth.
 - **Privacy-first:** no analytics, trackers, third-party SDKs, or remote calls carrying financial data. Nothing leaves the device unless the user explicitly exports it.
 - Forest state is derived from the user's own budget data. No dark patterns, streak guilt, or fake urgency.
+- One verb, one result: save lights beacons, log grows the forest, errands build camp. Don't add currencies, meters, battles or timers.
+- A daily visit takes about two minutes and has an end ("That's today done"). First run is a short tour that can't be skipped.
+- Older saves (`timberline.v6.state`, v2) must keep loading. Never overwrite a ledger that can't be read without asking.
 
 ## Visual rules
-- Firewatch meets Alto's Odyssey: minimalist 2D layered SVG scenes, flat color planes, atmospheric depth through value and haze, not detail.
+- Firewatch meets Alto's Odyssey in low-poly 3D: flat-shaded planes, atmospheric depth through value and haze, not detail. Every model is built in code in `web/js/world/`.
 - **Mobile-first.** Baseline viewport is `390x844`. Design there first, then scale up.
-- **No emojis as scene artwork.** Trees, wildlife, sky, and weather are hand-built SVG.
-- Restrained palette: dusk oranges, pine greens, slate blues. Haze is a desaturating overlay, not a new color.
+- **No emojis as scene artwork.** Trees, wildlife, sky, and weather are 3D geometry. UI icons are hand-built SVG in `ui.js`.
+- The app must still work for logging and goals when WebGL isn't available.
+- Restrained palette: dusk oranges, pine greens, slate blues. Amber is for the main action only. Haze is a desaturating overlay, not a new color.
 
 ## Voice rules: The Lookout
 The Lookout is a ranger in a fire watchtower who reports on the user's finances over the radio.
@@ -31,6 +35,7 @@ The Lookout is a ranger in a fire watchtower who reports on the user's finances 
 
 ## Project layout
 - `web/` is the app (ES modules, no build step). `android/` wraps it in a WebView and copies `web/` into the APK at build time, so edit `web/` only.
-- `web/js/ai/` holds the on-device Lookout. Retrain with `npm run train`; never edit `model-data.js` by hand.
-- `tests/` runs on Node 22 with `node --test`. `store/` holds the Play listing kit and release guide.
+- `web/js/rules.js`, `money.js` and `game.js` are pure and unit tested. `store.js` owns the save format, `voice.js` the Lookout's dispatches, `world/` the 3D valley (three.js is vendored).
+- `LedgerStore.kt` encrypts the ledger. Its file name, key alias and layout must not change, or updates lose data.
+- `tests/` runs on Node 22 with `node --test`. `store/` holds the Play listing kit and release guide; `npm run store:shots` retakes its images.
 - Signing keys and `android/keystore.properties` never go in the repo.

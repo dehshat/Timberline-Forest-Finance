@@ -1,8 +1,8 @@
 # Timberline privacy policy
 
-Effective 13 December 2026
+Effective 24 December 2026
 
-Timberline is a budget and savings tracker for Android. This policy explains what happens to the information you put into it.
+Timberline is a savings goal and expense log for Android. This policy explains what happens to the information you put into it.
 
 ## The short version
 
@@ -13,15 +13,11 @@ Timberline does not collect, send or share any of your data. The app has no inte
 Everything you enter stays in the app's private storage on your phone:
 
 - the expenses and savings you log, with their amounts, categories and notes
-- your monthly budget, savings goal and currency
-- the state of your valley: trees, wildlife sightings, patches and your conversation with the Lookout
+- your monthly budget, savings goals, wait list and currency
+- the state of your valley: trees, beacons, errands and wildlife sightings
 - your settings, such as the reminder time
 
-Other apps can't read this storage. Timberline turns off Android's cloud backup and device-to-device transfer for its data, so your ledger is not copied to a backup service either.
-
-## The Lookout assistant
-
-The Lookout chat runs on a small language model that ships inside the app. Your questions and its answers are processed on your phone and never leave it. The conversation is kept in the app's storage so you can scroll back through it.
+The app keeps this in one encrypted file, and the key stays in your phone's secure key storage. Other apps can't read it. Timberline turns off Android's cloud backup and device-to-device transfer for its data, so your ledger is not copied to a backup service either.
 
 ## Text you share into the app
 
@@ -33,7 +29,7 @@ If you turn on the evening reminder, Android asks for permission to show notific
 
 ## Backups you make yourself
 
-Settings > Export creates a backup file and asks where to save it. The file contains your ledger in plain JSON. Where it goes after that, such as a cloud drive or a message, is up to you and is covered by that service's own policy. Import reads a backup file you pick.
+Settings > Export a backup creates a backup file and asks where to save it. The file contains your entries, goals and valley in plain, unencrypted JSON. Where it goes after that, such as a cloud drive or a message, is up to you and is covered by that service's own policy. Import a backup reads a backup file you pick.
 
 ## Analytics, ads and third parties
 
@@ -41,7 +37,7 @@ Timberline contains no analytics, no advertising, no crash reporting and no thir
 
 ## Deleting your data
 
-Settings > Erase all data deletes your ledger, valley and journal from the app. Uninstalling Timberline also deletes all of its data from your phone.
+Settings > Erase everything deletes your entries, goals and valley from the app. Uninstalling Timberline also deletes all of its data from your phone.
 
 ## Children
 

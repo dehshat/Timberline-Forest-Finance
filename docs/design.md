@@ -1,67 +1,76 @@
-# Timberline v2 design
+# Timberline v7 design
 
-Timberline is a budget and savings tracker for one person, on one phone. You are the new lookout in a valley that burned a few years ago. Spending less than you planned and saving what you can grows the valley back. The forest is drawn from your own ledger, so it can't be gamed and it never guilts you.
+Timberline helps one person reach one real savings goal. The goal is a mountain with four beacons on it. Light the last beacon and the money is saved.
 
-## The loop
+## Why v7
+
+v6 had six meters (energy, timber, shields, XP, relics, patrols), turn-based battles, and no way to log an expense. None of the meters told you whether you were closer to your goal. v7 keeps the open world and the companions, and drops everything that didn't answer to real money.
+
+## The rule of the game
+
+Each thing you do has one result.
 
 | You do | The valley does |
 | --- | --- |
-| Finish a day under your daily line | A sapling goes in overnight |
-| Save money | One tree for every 2% of your savings goal |
-| Finish a field directive | Three trees at once |
-| Keep it up | Trees raise your forest level, and each level opens something new on the map |
-| Build good habits | Wildlife moves back in (12 species, each with one plain rule) |
-| Overspend | Haze rolls in and some animals leave. Trees stay: growth is permanent, weather is temporary |
+| **Save** toward the goal | At 25, 50, 75 and 100% a beacon is ready to light. Lighting one clears the cloud from the next part of the mountain. |
+| **Log** your day | You get seeds. Planted seeds become trees, and trees bring the wildlife back. |
+| **Explore** on the daily errand | The camp grows from a tent to a watchtower. |
 
-Levels and unlocks (by total trees): 1 the burn, 2 tower lantern (5), 3 wildflower meadow (12), 4 trail markers (20), 5 ranger cabin (30), 6 footbridge (42), 7 aspen grove (56), 8 dock and rowboat (72), 9 trail lanterns (90), 10 hot spring (110), 11 firefly hollow (135), 12 summit hut (165).
+Seeds are worked out from the ledger, so they can't be farmed:
 
-Savings-goal milestones mark the summit: cairn at 25%, weather flags at 50%, high camp at 75%, summit flag and aurora nights at 100%.
+- 1 for each day with something logged. "Nothing spent" counts.
+- 1 for each logged day that finished under the daily line.
+- 1 to 4 for a day's savings: 1, plus 1 for each full 1% of the goal.
+- 1 for each want you let go.
 
-## Something happens on every visit
+## A visit: about two minutes
 
-- **Morning report.** The first open of the day gets a short Lookout transmission: how yesterday went, what grew overnight and today's line.
-- **New growth.** Trees planted since your last visit grow in while you watch.
-- **Wildlife encounters.** Up to three times a day, one of your resident animals dashes across the map and hides somewhere in the valley. Fresh tracks point the way. Find the rustling cover and tap it to log a sighting in your journal. Nothing is lost if you skip it.
-- **Ambient life.** The sky follows your clock (dawn, day, dusk, night). Birds cross, fish jump in the lake, the cabin chimney smokes and it snows in winter.
-- **Patches.** Sixteen ranger patches for milestones like a first deposit, a week under the line or a half-full goal.
-- **Evening check-in (Android, opt-in).** One quiet notification at a time you pick. There's no streak guilt and no urgency.
+1. **Log** the day from the + button.
+2. **Plant** the seeds anywhere open.
+3. **Run the errand**: three spots to reach. A day over the line leaves smoulders to stamp out, which is the whole penalty.
+
+When all three are ticked the app says the day is done and offers to close. There are no streaks, timers or daily-loss mechanics.
+
+## Money
+
+- **Daily line** = what's left of the monthly spending budget, divided by the days left in the month. The first month is prorated. The Bills category sits outside the line.
+- **Goal pace** = the weekly amount needed for the target date, next to the date the last 28 days actually point to.
+- **Fastest lever**: how many days sooner the goal lands if the largest flexible category drops 10%.
+- **Wait list**: park something you want for 1, 3 or 7 days. Then either let it go, and optionally put the money toward the goal, or buy it and log it.
+- The app never moves money. Copy says so wherever a user might assume it does.
+
+## World
+
+- One continuous valley, camp at the south, summit at the north. The camera looks up the mountain, so the goal is always on screen.
+- Four regions: Meadow, Mirror Lake, High Ridge, Summit. Cloud banks hold the closed ones. An opened region stays open for later goals.
+- Ground starts dry gold. Each planted tree greens the ground around it.
+- Haze comes from this month's spending against plan. It clears as the month recovers.
+- Ten species return at set tree counts. Walk up to one to record it in the journal.
+- One-thumb control: drag to walk, or tap a spot. "Take me there" walks for you.
+- The sky follows the clock: dawn, day, dusk, night.
+
+## First run (required)
+
+Setup asks for the goal, monthly spending and a companion. The tour then runs inside the valley and can't be skipped: walk to the marker, log something, plant the seed, see the four beacons, see the day's three steps. It resumes where it stopped if the app closes. It can be replayed from Settings.
 
 ## Screens
 
-- **Forest:** the panoramic map (four zones: meadow, lookout ridge, creek and lake, summit) with today's safe-to-spend, a radio strip, forest growth, directives, the month and the goal.
-- **Ledger:** month summary, a category breakdown (7 or 30 days), filters and every entry. Entries can be edited.
-- **+ (middle of the tab bar):** quick log. "240 coffee", "500 saved emergency", or a category tap.
-- **Radio:** chat with the Lookout. Ask about your money in plain words, or log by typing "spent 240 on coffee".
-- **Guide:** species, sighting journal, patches and a share card that hides amounts.
-
-## Lookout AI
-
-A small language model that runs inside the app with no network: about 0.3 MB.
-
-- **Understanding:** a trained intent classifier (TF-IDF word and character n-grams, multinomial logistic regression, int8 weights) plus slot extractors for amounts, categories, time periods, merchants and species. It's trained on generated paraphrases, typos and some Hinglish.
-- **Answers:** a deterministic engine computes every figure from the ledger, so numbers are exact. Replies use the Lookout's voice and can carry actions (log this, track the fox, open the guide).
-- **Scope:** questions about spending, budget, savings, goals, the forest and the app. It can't chat about anything else, and it says so in character.
-
-A general-purpose model that can hold an open conversation starts at around 300 MB and still gets numbers wrong, so it is out of scope for v1.
-
-## Privacy
-
-- The Android app has no internet permission. It can't send anything anywhere.
-- Data lives in the app's local storage. Cloud backup and device transfer are switched off.
-- Export and import are explicit, through a file the user picks.
-- Fonts and the AI model ship inside the app.
+- **Valley**: full-screen world, goal strip on top, today's line and steps at the bottom.
+- **Money**: month against budget, categories, fastest lever, all entries with edit and delete.
+- **Goals**: active goal with beacons and pace, other goals, wait list.
+- **Journal**: wildlife, camp, finished goals, settings.
+- **+** in the tab bar logs from anywhere.
 
 ## Visual system
 
-- **Hero:** a layered flat-SVG landscape with parallax (sky, far range, mid ridge, main valley). The palette is computed from time of day, season and ecosystem health. Haze is desaturation plus a neutral smoke overlay.
-- **Color:** Night Slate `#0e181c`, Ridge `#142228`, Dusk Amber `#f0a45a`, Sage `#8fc49a`, Ember `#e07a55`, Lake Slate `#7fa9c0`, Parchment `#ece6d9`.
-- **Type:** Barlow for all UI text. Space Mono only for money and `CH-04 // HH:MM` radio stamps. Sentence case.
-- **Layout:** mobile-first at 390x844, with the map taking about 58% of the first screen. The panel below reads like a ranger's logbook: a gauge strip, a radio strip, trail progress and a checklist, not identical cards.
-- **Motion:** ambient motion in the map is slow and small. Large motion only marks a change: new trees, an arrival, an animal dashing. Reduced motion is respected.
+- World: flat-shaded 3D planes, dusk oranges, pine greens, slate blues, depth from haze.
+- Interface: pale lichen surfaces with pine ink, dark pine headers with contour lines, one amber action per view.
+- Barlow for text. Space Mono for money and `CH-04 // HH:MM` stamps.
+- Icons and artwork are hand-built. No emojis.
 
 ## Architecture
 
-- `web/` is the app: ES modules, no build step and no runtime dependencies. Pure logic (`model`, `parse`, `directives`, `ai/*`) has no DOM access and is unit-tested with `node --test`.
-- `android/` is a Kotlin single-activity WebView shell. It serves `web/` from APK assets through `WebViewAssetLoader`. A small JS bridge handles reminders, sharing, backup files, haptics and shared bank SMS text.
-- `tools/` holds model training (Python, scikit-learn) and the store-asset scripts.
-- `store/` holds the Play listing text and graphics. `docs/` holds this file, the privacy policy and the release guide.
+- `web/js/money.js`, `game.js`, `store.js`, `parse.js`, `voice.js` are pure and unit-tested.
+- `web/js/world/` is the 3D valley on a vendored Three.js (r178, MIT). It reads state and reports events. It never touches the ledger.
+- `android/` is a Kotlin WebView shell with no INTERNET permission. The ledger is a file encrypted with an Android Keystore key.
+- If WebGL is missing, the valley shows a message and every money screen still works, including planting and beacons from Goals.

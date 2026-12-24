@@ -3,40 +3,35 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
-  <meta name="theme-color" content="#0D1816">
-  <meta name="color-scheme" content="dark">
-  <meta name="description" content="Timberline — 3D gamified personal savings RPG. Turn real-world savings milestones into an alpine summit expedition.">
+  <meta name="theme-color" content="#17302b">
+  <meta name="description" content="Log your spending, save for one real goal, and light the four beacons up the mountain. Works offline, keeps everything on your phone.">
   <title>Timberline</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-  <link rel="preload" href="fonts/barlow-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="fonts/space-mono-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/app.css">
-  <link rel="stylesheet" href="css/valley3d.css">
-  <link rel="stylesheet" href="css/camp-wilds.css">
-  <link rel="stylesheet" href="css/battle.css">
-  <link rel="stylesheet" href="css/onboarding.css">
   <script type="module" src="js/main.js"></script>
 </head>
-<body>
-  <div id="app" class="app-shell">
-    <div id="scrollShell" class="screen-host">
-      <!-- Persistent Live Three.js 3D Open-World Alpine Valley (Visible on Camp Tab) -->
-      <div id="camp3dWrap" class="camp-3d-wrap">
-        <div id="valley3dHost" class="map3d"></div>
+<body data-tab="valley">
+  <main>
+    <section id="valley" class="screen" aria-label="Valley">
+      <div id="world"></div>
+      <div id="stick" hidden><i></i></div>
+      <button id="goalbar" class="goalbar"></button>
+      <button id="radio" class="radio" hidden></button>
+      <div id="dock">
+        <button id="act" class="act" hidden></button>
+        <div id="panel" class="panel"></div>
       </div>
-      <main id="screenHost" aria-live="polite"></main>
-    </div>
-    <nav id="tabbar" class="tabbar" role="tablist" aria-label="Main navigation"></nav>
-  </div>
-
-  <div id="modalHost" class="modal-host" hidden></div>
-  <div id="battleOverlay" class="battle-overlay" hidden></div>
-  <div id="onboardingHost" class="onboarding-host" hidden></div>
-  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
-  <noscript><p style="padding:24px;color:#ECE6D9;font-family:sans-serif">Timberline requires JavaScript to run.</p></noscript>
+    </section>
+    <section id="money" class="screen page" aria-label="Money" hidden></section>
+    <section id="goals" class="screen page" aria-label="Goals" hidden></section>
+    <section id="journal" class="screen page" aria-label="Journal" hidden></section>
+  </main>
+  <nav id="tabs" aria-label="Main"></nav>
+  <div id="setup" hidden></div>
+  <div id="toast" role="status" aria-live="polite" hidden></div>
+  <noscript>Timberline needs JavaScript to run.</noscript>
 </body>
 </html>

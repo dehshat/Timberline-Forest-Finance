@@ -1,8 +1,8 @@
 {
   "name": "timberline",
-  "version": "1.0.0",
+  "version": "4.0.0",
   "private": true,
-  "description": "Offline-first expense and savings tracker where spending restraint grows an alpine forest.",
+  "description": "Offline savings goals and expense log inside a 3D mountain valley.",
   "license": "UNLICENSED",
   "type": "module",
   "engines": {
@@ -10,12 +10,12 @@
   },
   "scripts": {
     "test": "node --test tests/*.test.mjs",
-    "e2e": "node --test --test-concurrency=1 tests/e2e/app.e2e.mjs",
-    "check": "node --check web/js/*.js web/js/ai/*.js web/js/screens/*.js",
+    "e2e": "node --test --test-concurrency=2 tests/e2e/*.e2e.mjs",
+    "check": "for f in web/js/*.js web/js/world/*.js; do node --check $f || exit 1; done",
     "serve": "python3 -m http.server 8080 --directory web",
-    "train": "python3 tools/train_lookout.py",
     "android:debug": "cd android && ./gradlew assembleDebug",
-    "android:release": "cd android && ./gradlew assembleRelease bundleRelease"
+    "android:release": "cd android && ./gradlew assembleRelease bundleRelease",
+    "store:shots": "node tools/store-shots.mjs"
   },
   "devDependencies": {
     "playwright": "1.63.0"

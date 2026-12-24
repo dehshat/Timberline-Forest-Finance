@@ -1,0 +1,44 @@
+// The Lookout's lines. One or two short sentences, dry, no exclamation marks.
+
+import { fmt, activeGoal, goalPlan, leftToday, haze, month, dailyLine, spentOn, underLine } from './money.js';
+import { beacons, loggedOn, nextSpecies, seedsForDay } from './game.js';
+import { BEACON_NAME } from './rules.js';
+import { addDays, dayOf, hashStr } from './util.js';
+
+export const stamp = (t = new Date()) => `CH-04 // ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`;
+const pick = (a, day) => a[hashStr(day) % a.length];
+
+export function morning(S, day = dayOf()) {
+  const y = addDays(day, -1), c = S.currency, g = activeGoal(S), line = fmt(dailyLine(S, day), c);
+  if (beacons(S).some(b => b.ready)) return `${BEACON_NAME[beacons(S).find(b => b.ready).i]} is stacked and dry. Bring a match.`;
+  if (y >= S.startDay && loggedOn(S, y) && S.budget) {
+    if (underLine(S, y)) return pick([`Yesterday held under the line. Today's is ${line}.`, `Quiet night on the ridge, and yesterday came in under. ${line} for today.`, `Clear air to the north. Yesterday stayed under, today's line is ${line}.`], day);
+    return `Yesterday ran ${fmt(spentOn(S, y) - dailyLine(S, y), c)} over, so there's smoke in the valley. Today's line is ${line}.`;
+  }
+  if (haze(S, day) > 0.4) return `Haze is sitting low this month. ${line} a day clears it by the end.`;
+  if (g) { const b = beacons(S, g).find(x => !x.lit); if (b?.short) return `${fmt(b.short, c)} to the ${BEACON_NAME[b.i].toLowerCase()}. Today's line is ${line}.`; }
+  return `Nothing moving on the ridge. Today's line is ${line}.`;
+}
+export function afterLog(S, e, day = dayOf()) {
+  const c = S.currency;
+  if (e.type === 'save') {
+    const g = S.goals.find(x => x.id === e.goalId), p = goalPlan(S, g, day), b = g.id === S.goalId ? beacons(S, g).find(x => !x.lit) : null;
+    if (b?.ready) return `${fmt(e.amount, c)} logged. ${BEACON_NAME[b.i]} is ready to light.`;
+    return p.left ? `${fmt(e.amount, c)} toward ${g.name}. ${fmt(p.left, c)} to go.` : `${g.name} is fully funded. Go up and light the beacons.`;
+  }
+  if (e.day !== day) return `Noted for the earlier date. The lines are redrawn.`;
+  if (e.cat === 'Bills') return `Bill logged. It doesn't touch today's line.`;
+  const left = leftToday(S, day);
+  if (left < 0) return `That puts today ${fmt(-left, c)} over. Tomorrow's line will be a little lower.`;
+  return pick([`Logged. ${fmt(left, c)} left under today's line.`, `Copy that. ${fmt(left, c)} still in hand for today.`], e.id);
+}
+export const checkin = () => `Nothing spent. The valley likes days like this.`;
+export function planted(S) {
+  const n = nextSpecies(S), d = n ? n.trees - S.trees.length : 0;
+  return n && d > 0 && S.regions > n.region ? `Tree's in. ${d} more and a ${n.name.toLowerCase()} might move back.` : `Tree's in. It'll be full height in three days.`;
+}
+export function dayDone(S, day = dayOf()) {
+  const m = month(S, day), left = leftToday(S, day), next = addDays(day, 1);
+  const s = seedsForDay(S, day, next).line;
+  return left < 0 ? `Day's logged. It ran over, and tomorrow starts clean.` : m.daysLeft > 1 && s ? `Day's logged. If nothing changes there's a seed for it in the morning.` : `Day's logged. Nothing else needs you here.`;
+}

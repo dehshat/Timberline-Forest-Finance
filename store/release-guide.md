@@ -2,13 +2,18 @@
 
 How to get Timberline from this repo onto Google Play. Play Console works in a phone browser, so you can do most of this away from a laptop.
 
+## Before you start
+
+- The package id is `io.github.dehshat.timberline.trail`, the same as the 3.x APK. Play fixes it for good on the first upload, so change `applicationId` in `android/app/build.gradle.kts` now if you want another one.
+- Version 4.0.0 installs over 3.x and keeps its data only if both are signed with the same key. With a different key, Android refuses the update: export a backup from 3.x first, uninstall it, then import into 4.0.0.
+
 ## 1. Try the test APK
 
 1. Download `app-release.apk` on your phone and open it.
 2. Android asks whether your browser or Files app may install unknown apps. Allow it for that app only.
 3. If Play Protect says the app is from an unknown developer, tap More details, then Install anyway. It shows this for any app that isn't from Play yet.
 
-Before you switch to the Play version later, open Settings in Timberline and tap Export to save a backup. The Play copy is signed by Google, so Android treats it as a different app: uninstall the test copy, install from Play, then use Import.
+Before you switch to the Play version later, open Settings in Timberline and tap Export a backup. The Play copy is signed by Google, so Android treats it as a different app: uninstall the test copy, install from Play, then use Import a backup.
 
 In Brazil, Indonesia, Singapore and Thailand, Android now requires developer verification for apps installed outside Play, and the install goes through an extra confirmation flow. Elsewhere the steps above apply.
 
@@ -27,7 +32,7 @@ Every bundle you upload must be signed with the same upload key.
 
 ## 4. Create the app
 
-1. Create app: name "Timberline: Budget Forest", default language English, App, Free.
+1. Create app: name "Timberline: Savings Goals", default language English, App, Free.
 2. Fill in everything under Policy and programs > App content using `data-safety.md`.
 3. Host the privacy policy and paste its URL. Free options: a Google Sites page, GitHub Pages if the repository is public, or a public link to the policy page shared from Claude.
 4. Fill in the store listing from `listing.md` and upload the files in `graphics/` and `screenshots/`.

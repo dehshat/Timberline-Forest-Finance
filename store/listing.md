@@ -4,40 +4,46 @@ Paste these into Play Console under Store presence > Main store listing.
 
 ## App name (30 characters max)
 
-Timberline: Budget Forest
+Timberline: Savings Goals
 
 ## Short description (80 characters max)
 
-A private budget tracker. Spend under your daily line and the valley grows back.
+Save for a goal, log your spending, and light the way up a 3D mountain valley.
 
 ## Full description (4,000 characters max)
 
-Timberline is a budget and savings tracker set in an alpine valley that burned. Every day you spend less than your daily line, a tree goes back in, and money you put toward your savings goal plants more. Spend too much and haze settles over the valley, and the wildlife keeps its distance until things recover.
+Timberline is a savings goal and expense log with a small 3D mountain valley inside it. Pick something to save for, give the month a spending limit, and spend about two minutes a day on it.
 
-A ranger in the fire lookout reports on your money over the radio. Ask the Lookout how much you can spend today, where your money went this month, or when you'll reach your goal, and you get a short, plain answer worked out from your own ledger. Type "240 coffee" or paste a bank SMS and it offers to log it for you.
+Your goal is the mountain
+Four beacons stand on the way to the summit. When you've saved a quarter of your goal, the first one is ready. Walk up and light it, and the cloud lifts off Mirror Lake. The next two open the High Ridge and the summit. The last one lights when the goal is paid for.
 
-The Lookout runs entirely on your phone. Timberline has no internet permission, so it can't send anything you type off your phone.
+Logging grows the forest
+Each day you log earns a seed, and a day under your limit earns another. Plant them where you like. As the trees add up, ten species come back to the valley, from mountain hares to a snow leopard. Walk up slowly to record one in your journal.
 
-What happens in the valley
-- Twelve animals return as your habits improve: snowshoe hares when you log regularly, a red fox after three days in a row under the line, beavers when you make two deposits in a week, and a snow leopard on the summit after a week under the line in a healthy valley.
-- Up to three times a day an animal darts across the map and hides. Follow its tracks to find it and add the sighting to your journal.
-- Four parts of the valley to explore: the meadow, the lookout ridge, the lake and the summit.
-- A daily report tells you how yesterday went, what grew overnight and what today's line is.
-- Small directives from the tower, like keeping one category under a cap for a week or getting through three nights without a late order.
-- Patches for milestones, a field guide for every species, and a postcard of your valley you can share.
+A visit has an end
+- Log what you spent, or tap "Nothing spent today".
+- Plant your seeds.
+- Run one short errand around camp.
+Then the app says today is done and you can close it. There are no streaks to lose, no energy timers and nothing to buy.
 
-Tracking without the busywork
-- Log in a couple of taps, or type shorthand like "1.2k groceries" or "500 saved".
-- Share a bank or UPI message to Timberline and it reads the amount and merchant.
-- See where your money went by category over 7 or 30 days.
-- Optional evening check-in reminder, at a time you choose.
+The money side
+- One number for today: how much you can still spend and stay inside the month.
+- A plan for your goal: how much a week keeps your date, and when you'll get there at your current pace.
+- A wait list for things you want to buy. Give each one some time, then buy it or let it go and put the money toward your goal.
+- Spending by category, with the one change that would get you to your goal soonest.
+- Bills kept apart, so rent doesn't wreck your daily number.
+- Share a bank or UPI message to Timberline and it fills in the amount and the shop for you.
+- An optional evening reminder.
+- Rupees, dollars, euros or pounds.
+
+If a month runs over, haze settles on the valley until you're back on pace. Trees never die, and nothing you've earned is taken away.
 
 Private by design
 - No account, no ads, no analytics and no trackers.
-- No internet permission. Your ledger stays in the app's storage on this phone.
+- No internet permission. Your entries stay on this phone in an encrypted file.
 - Export a backup file whenever you like, and import it on a new phone.
 
-The valley doesn't punish you. Trees you've grown never burn down, and a bad week only brings haze until the next good one.
+Timberline keeps the record. It doesn't hold or move money, so make the actual transfer in your bank app.
 
 ## Category and tags
 
@@ -58,4 +64,4 @@ The valley doesn't punish you. Trees you've grown never burn down, and a bad wee
 | Feature graphic | graphics/feature-graphic-1024x500.png | 1024 x 500 PNG or JPEG, no transparency |
 | Phone screenshots | screenshots/01 to 07 | 2 to 8 images, 1080 x 1920 here |
 
-Upload the screenshots in their numbered order. The first three show up most often on the listing.
+Upload the screenshots in their numbered order. The first three show up most often on the listing. To retake them after a design change, run `npm run store:shots`.

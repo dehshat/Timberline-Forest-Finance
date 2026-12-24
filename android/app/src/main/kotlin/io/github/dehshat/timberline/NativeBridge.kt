@@ -7,6 +7,18 @@ import android.webkit.JavascriptInterface
  * background thread, so each one hands its work to the activity.
  */
 class NativeBridge(private val activity: MainActivity) {
+    private val ledger = LedgerStore(activity.applicationContext)
+
+    // Empty when nothing is saved. A file that can't be decrypted throws, which the page sees as an
+    // error and offers a restore, so unreadable data is never overwritten without asking.
+    @JavascriptInterface
+    fun readLedger(): String = ledger.read()
+
+    @JavascriptInterface
+    fun saveLedger(text: String?): Boolean = !text.isNullOrBlank() && runCatching { ledger.write(text) }.isSuccess
+
+    @JavascriptInterface
+    fun eraseLedger(): Boolean = runCatching { ledger.erase() }.isSuccess
 
     @JavascriptInterface
     fun ready() = activity.onFirstPaint()

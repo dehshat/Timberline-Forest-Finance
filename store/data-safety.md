@@ -1,6 +1,6 @@
 # Play Console answers: App content
 
-Answers for the forms under Policy and programs > App content. They match the 1.0.0 build: package io.github.dehshat.timberline, no INTERNET permission, permissions POST_NOTIFICATIONS and RECEIVE_BOOT_COMPLETED only.
+Answers for the forms under Policy and programs > App content. They match the 4.0.0 build: package io.github.dehshat.timberline.trail, no INTERNET permission, permissions POST_NOTIFICATIONS and RECEIVE_BOOT_COMPLETED only.
 
 ## Data safety
 
