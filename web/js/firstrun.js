@@ -17,7 +17,7 @@ export function setup() {
   const el = $('#setup'), S = app.S; el.hidden = false; document.body.classList.add('touring');
   const panel = h => { el.innerHTML = `<div class="panel">${h}</div>`; el.scrollTop = 0; };
   const welcome = () => {
-    el.className = ''; panel(`<p class="brand">Timberline</p><p style="margin-top:12px;font-size:18px">Pick one thing worth saving for. Every rupee, dollar or euro you put aside takes you up this mountain, and the last beacon means it's paid for.</p><p class="mut" style="margin-top:8px">It takes about two minutes a day. Nothing you enter leaves this phone.</p><button class="btn" id="a">Set my goal</button><button class="btn warn" id="b" style="margin-top:4px;color:var(--ink2)">I have a backup</button>`);
+    el.className = ''; panel(`<p class="brand">Timberline</p><p style="margin-top:12px;font-size:18px">Save for one real goal, and learn one new thing about money every day. What you put aside takes you up this mountain.</p><p class="mut" style="margin-top:8px">It takes about five minutes a day. Nothing you enter leaves this phone.</p><button class="btn" id="a">Set my goal</button><button class="btn warn" id="b" style="margin-top:4px;color:var(--ink2)">I have a backup</button>`);
     $('#a').onclick = () => { play('tap'); goal(); }; $('#b').onclick = importFlow;
   };
   const goal = () => {
@@ -53,7 +53,7 @@ export function tour() {
     () => { W?.setTour('log'); if (loggedOn(S, dayOf())) return next(); app.logged = next; card('Log your day', 'This is the habit everything else grows from. Add one thing you spent today, or say you spent nothing.', 'Log today', () => logSheet()); },
     () => { W?.setTour('plant'); if (!seedsLeft(S)) return next(); app.didPlant = next; card('Plant your seed', 'Each day you log earns a seed. Trees bring the wildlife back, and planted trees are never taken away.', 'Find a good spot', () => (W ? W.take('plant') : app.plantAuto())); },
     () => { const b = beacons(S), c = S.currency, n = b.find(x => !x.lit) || b[3]; W?.setTour('beacons'); W?.showBeacons(); card('Four beacons to the top', `Your savings light them. ${n.short ? `The next needs <b class="n">${fmt(n.short, c)}</b> more, and` : 'The first is ready, and'} each one clears the cloud from another part of the mountain.`, 'Got it', next); },
-    () => { W?.setTour('day'); card("A day's work", 'Log, plant, then run one short errand. When all three are ticked the day is done and you can put the phone away. Missing a day costs nothing.', 'Start', next); },
+    () => { W?.setTour('day'); card("A day's work", 'Log, hear a story at the trading post, plant, then run one short errand. Each story is a small game, and it teaches one idea about money. After that the day is done.', 'Start', next); },
   ];
   steps[S.tour]();
 }

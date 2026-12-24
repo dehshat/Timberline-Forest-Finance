@@ -37,6 +37,7 @@ export function planted(S) {
   const n = nextSpecies(S), d = n ? n.trees - S.trees.length : 0;
   return n && d > 0 && S.regions > n.region ? `Tree's in. ${d} more and a ${n.name.toLowerCase()} might move back.` : `Tree's in. It'll be full height in three days.`;
 }
+export const raised = (name, n, total) => (n >= total ? `Last flag's up. The whole trail is marked, and the old lessons come round again.` : `Flag's up for ${name.replace(/^(A|An|The) /, x => x.toLowerCase())}. ${n === 1 ? 'First one' : `${n}`} on the trail.`);
 export function dayDone(S, day = dayOf()) {
   const m = month(S, day), left = leftToday(S, day), next = addDays(day, 1);
   const s = seedsForDay(S, day, next).line;

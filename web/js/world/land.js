@@ -5,6 +5,7 @@ import { T, U, solid, clamp, lerp, smooth, rng } from './gfx.js';
 
 export const CAMP = { x: 0, z: 27 };
 export const LAKE = { x: 17, z: -39, r: 13, y: 4.8 };
+export const POST = { x: 13, z: 10.5 }; // the trading post, where the day's lesson is
 export const BEACONS = [{ x: -10, z: -14 }, { x: -13, z: -55 }, { x: 11, z: -87 }, { x: 0, z: -114 }];
 export const GATES = [-20, -61, -93]; // cloud banks: region n+1 starts north of GATES[n]
 export const REGIONS = ['Meadow', 'Mirror Lake', 'High Ridge', 'Summit'];

@@ -8,6 +8,7 @@ import { activeGoal, fmt, goalPct, leftToday, savedFor } from './money.js';
 import { beacons, doSpot, lightBeacon, residents, seedsLeft, sight, today } from './game.js';
 import { dayDone, morning, planted, stamp } from './voice.js';
 import { decideSheet, goalDone, goalSheet, importFlow, logSheet, speciesSheet } from './sheets.js';
+import { closeLesson, lessonOpen, openLesson } from './lesson.js';
 import * as screens from './screens.js';
 import { setup, tour } from './firstrun.js';
 import { ambient, configure, play } from './sound.js';
@@ -35,8 +36,8 @@ function drawValley() {
     $('#leave').onclick = () => { S.seen.done = S.errand.day; app.commit(); native.exitApp(); };
   } else {
     p.innerHTML = `<div class="row"><span class="g"><span class="n big ${left < 0 ? 'over' : ''}">${fmt(Math.abs(left), c)}</span> <span class="mut">${left < 0 ? 'over today' : 'left today'}</span></span></div>${ready ? call(ready) : ''}
-      <div class="steps">${step('log', d.log, 'Log', d.log ? 'Add more' : 'Spending today', !d.log)}${step('plant', d.plant, 'Plant', d.seeds ? `${d.seeds} ${d.seeds === 1 ? 'seed' : 'seeds'} ready` : d.log ? 'All planted' : 'Log first', d.log && d.seeds > 0)}${step('errand', d.errand, 'Errand', `${d.spots} of 3 ${E.one}s`, d.plant && !d.errand)}</div>`;
-    $$('[data-step]', p).forEach(b => { b.onclick = () => { play('tap'); const k = b.dataset.step; if (k === 'log') logSheet(); else if (k === 'plant') { if (d.seeds) { if (app.world) app.world.take('plant'); else app.plantAuto(); } else if (!d.log) logSheet(); else toast('No seeds left. Log tomorrow for another.'); } else if (d.errand) toast('Errand done. A new one comes tomorrow.'); else { if (app.world) app.world.take('errand'); app.say(`${E.title}. Three spots, marked with a light.`); } }; });
+      <div class="steps">${step('log', d.log, 'Log', d.log ? 'Add more' : 'Today', !d.log)}${step('learn', d.learn, 'Learn', d.learn ? 'Done' : 'A new idea', d.log && !d.learn)}${step('plant', d.plant, 'Plant', d.seeds ? `${d.seeds} ${d.seeds === 1 ? 'seed' : 'seeds'}` : d.log ? 'All planted' : 'Log first', d.log && d.learn && d.seeds > 0)}${step('errand', d.errand, 'Errand', `${d.spots} of 3`, d.plant && d.learn && !d.errand)}</div>`;
+    $$('[data-step]', p).forEach(b => { b.onclick = () => { play('tap'); const k = b.dataset.step; if (k === 'log') logSheet(); else if (k === 'learn') app.learn(); else if (k === 'plant') { if (d.seeds) { if (app.world) app.world.take('plant'); else app.plantAuto(); } else if (!d.log) logSheet(); else toast('No seeds left. Log tomorrow for another.'); } else if (d.errand) toast('Errand done. A new one comes tomorrow.'); else { if (app.world) app.world.take('errand'); app.say(`${E.title}. Three spots, marked with a light.`); } }; });
   }
   if ($('#call')) $('#call').onclick = () => { play('tap'); if (app.world) app.world.take('beacon'); else app.light(ready.i); };
   fit();
@@ -54,13 +55,14 @@ app.say = msg => {
   const r = $('#radio'); clearTimeout(radioT); r.hidden = true; r.innerHTML = `<span>${stamp()}</span>`; r.append(msg); void r.offsetWidth; r.hidden = false;
   radioT = setTimeout(() => { r.hidden = true; }, 5000 + msg.length * 55);
 };
+app.learn = () => { if (app.S.learn.day === dayOf()) toast('Today\'s lesson is done. Past ones are in the journal.'); else if (app.world) app.world.take('learn'); else openLesson(); };
 app.show = t => {
   closeSheet(); app.tab = t; document.body.dataset.tab = t;
   for (const s of $$('.screen')) s.hidden = s.id !== t;
   if (t !== 'valley') $('#' + t).scrollTop = 0;
   drawTabs(); run(); if (t !== 'valley') screens[t]($('#' + t)); else drawValley();
 };
-function run() { const on = app.tab === 'valley' && !document.hidden; if (on) app.world?.start(); else app.world?.stop(); ambient(on && !!app.S?.setup && touched); }
+function run() { const on = app.tab === 'valley' && !document.hidden && !lessonOpen(); if (on) app.world?.start(); else app.world?.stop(); ambient(on && !!app.S?.setup && touched); }
 
 /* ---------- what the valley reports ---------- */
 app.light = i => {
@@ -79,7 +81,8 @@ const events = {
   spot(i) { const S = app.S, r = doSpot(S, i); if (!r) return; play('spot'); app.commit(); if (r.finished) { app.world.cheer(); app.say(r.upgraded ? `Errand's done, and camp has something new: ${CAMP[r.upgraded - 1].name.toLowerCase()}.` : `Errand's done. Camp is a bit better for it.`); } else toast(`${r.left} to go.`); },
   sight(id) { const S = app.S, r = sight(S, id), s = SPECIES.find(x => x.id === id); play('sight'); app.commit(); if (r.first) speciesSheet(id, true); else toast(`${s.name} recorded.`); },
   light: i => app.light(i),
-  action(a) { const b = $('#act'); b.hidden = !a || (a.off && !document.body.classList.contains('touring')); if (a) { b.className = 'act' + (a.off ? ' off' : ''); b.innerHTML = `${a.off ? '' : icon({ plant: 'seed', light: 'flame', spot: 'check', sight: 'journal' }[a.kind])}${a.label}`; b.disabled = !!a.off; } },
+  learn: () => openLesson(),
+  action(a) { const b = $('#act'); b.hidden = !a || (a.off && !document.body.classList.contains('touring')); if (a) { b.className = 'act' + (a.off ? ' off' : ''); b.innerHTML = `${a.off ? '' : icon({ plant: 'seed', light: 'flame', learn: 'learn', spot: 'check', sight: 'journal' }[a.kind])}${a.label}`; b.disabled = !!a.off; } },
 };
 
 /* ---------- start, resume, share ---------- */
@@ -99,7 +102,7 @@ function shared() {
   const t = native.consumeSharedText(); if (!t || !app.S?.setup || app.S.tour >= 0) return; const p = parseBankText(t);
   if (!p) toast('No amount found in that message.'); else if (p.type === 'income') toast('That looks like money coming in. Timberline only logs spending and saving.'); else logSheet({ type: p.type === 'saving' ? 'save' : 'spend', preset: { amount: p.amount, cat: p.category === 'Savings' ? undefined : p.category, note: p.merchant } });
 }
-function resume() { if (!app.S) return; run(); if (dayOf() !== lastDay) { lastDay = dayOf(); if (app.S.setup) { app.commit(); if (app.S.tour < 0) app.greet(); } } else if (app.S.setup) app.world?.refresh(app.S); shared(); }
+function resume() { if (!app.S) return; run(); if (dayOf() !== lastDay) { lastDay = dayOf(); if (app.S.setup) { app.commit(); if (app.S.tour < 0) app.greet(); } } else if (app.S.setup) app.world?.refresh(app.S); if (!lessonOpen()) shared(); }
 
 $('#tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (!b) return; play('tap'); if (b.dataset.tab === 'add') logSheet(); else app.show(b.dataset.tab); });
 $('#goalbar').onclick = () => { if (!document.body.classList.contains('touring')) app.show('goals'); };
@@ -108,7 +111,7 @@ $('#act').onclick = () => app.world?.act();
 let touched = false; addEventListener('pointerdown', () => { if (!touched) { touched = true; run(); } }, { capture: true });
 document.addEventListener('visibilitychange', () => (document.hidden ? run() : resume()));
 native.onResume(resume); native.onShared(shared); native.onNotice(toast);
-native.onBack(() => { if (sheetLocked()) return false; if (closeSheet()) return true; if (app.tab !== 'valley') { app.show('valley'); return true; } return false; });
+native.onBack(() => { if (sheetLocked()) return false; if (closeSheet() || closeLesson()) return true; if (app.tab !== 'valley') { app.show('valley'); return true; } return false; });
 
 (async function boot() {
   const { state, broken } = store.load();

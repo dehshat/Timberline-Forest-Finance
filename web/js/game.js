@@ -2,6 +2,7 @@
 
 import { BEACON_PCT, CAMP, ERRANDS, SPECIES, SPOTS } from './rules.js';
 import { activeGoal, dailyLine, goalPct, savedFor, spentOn, underLine } from './money.js';
+import { LESSONS, lessonById } from './lessons.js';
 import { addDays, clamp, dayOf, daysBetween, hashStr } from './util.js';
 
 /* ---------- seeds and trees ---------- */
@@ -78,9 +79,33 @@ export function doSpot(S, i) {
   return { left: e.done.filter(d => !d).length, finished, upgraded: campLevel(S) > before ? campLevel(S) : 0 };
 }
 
-/* ---------- the day's three steps ---------- */
+/* ---------- the daily lesson ---------- */
+export const learned = S => LESSONS.filter(l => S.learn.done[l.id]);
+// One new lesson a day, in order. Once they've all been played, the one seen longest ago comes round again.
+export function lessonFor(S, day = dayOf()) {
+  if (S.learn.day === day) return lessonById(S.learn.id);
+  return LESSONS.find(l => !S.learn.done[l.id]) || [...LESSONS].sort((a, b) => (S.learn.done[a.id].last < S.learn.done[b.id].last ? -1 : 1))[0];
+}
+// A quick look back before the new one: an older lesson's story, and three names to match it with.
+export function recallFor(S, day = dayOf()) {
+  const now = lessonFor(S, day), old = learned(S).filter(l => l.id !== now.id && S.learn.done[l.id].last < day);
+  if (!old.length) return null;
+  // Yesterday's lesson and older ones take turns.
+  const h = hashStr('recall' + day), recent = [...old].sort((a, b) => (S.learn.done[a.id].last < S.learn.done[b.id].last ? 1 : -1)), l = h % 2 ? recent[0] : old[(h >>> 3) % old.length];
+  const rest = LESSONS.filter(x => x.id !== l.id && x.id !== now.id), a = (h >>> 5) % rest.length, names = [rest[a].name, rest[(a + 7) % rest.length].name];
+  names.splice(h % 3, 0, l.name);
+  return { lesson: l, names, right: h % 3 };
+}
+export function finishLesson(S, id, ok, day = dayOf()) {
+  const today = lessonFor(S, day), d = S.learn.done[id], fresh = !d;
+  S.learn.done[id] = { first: d?.first || day, last: day, n: (d?.n || 0) + 1, ok: ok || !!d?.ok };
+  if (today.id === id) { S.learn.day = day; S.learn.id = id; }
+  return { fresh, count: learned(S).length };
+}
+
+/* ---------- the day's four steps ---------- */
 export function today(S, day = dayOf()) {
   const e = errandFor(S, day), seeds = seedsLeft(S, day), log = loggedOn(S, day);
-  const steps = { log, plant: log && seeds === 0, errand: e.done.every(Boolean) };
-  return { ...steps, seeds, spots: e.done.filter(Boolean).length, all: steps.log && steps.plant && steps.errand };
+  const steps = { log, learn: S.learn.day === day, plant: log && seeds === 0, errand: e.done.every(Boolean) };
+  return { ...steps, seeds, spots: e.done.filter(Boolean).length, all: Object.values(steps).every(Boolean) };
 }

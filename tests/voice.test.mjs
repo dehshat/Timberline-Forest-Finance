@@ -16,6 +16,7 @@ const lines = () => {
   out.push(voice.afterLog(S, spend(S, '2026-06-08', 1800), '2026-06-08'), voice.dayDone(S, '2026-06-08'), voice.morning(S, '2026-06-09'), voice.morning(S, '2026-06-11'));
   out.push(voice.afterLog(S, put(S, '2026-06-09', 100), '2026-06-09'), voice.afterLog(S, put(S, '2026-06-09', 3000), '2026-06-09'), voice.morning(S, '2026-06-10')); lightBeacon(S, 0);
   out.push(voice.afterLog(S, put(S, '2026-06-10', 9000), '2026-06-10'), voice.afterLog(S, spend(S, '2026-06-02', 1), '2026-06-10'));
+  out.push(voice.raised('A bond', 1, 42), voice.raised('Mr Market', 9, 42), voice.raised('A bond', 42, 42));
   return out;
 };
 test('every dispatch keeps to the voice', () => {
@@ -27,5 +28,5 @@ test('every dispatch keeps to the voice', () => {
 });
 test('the stamp format', () => assert.equal(voice.stamp(new Date(2026, 0, 1, 6, 5)), 'CH-04 // 06:05'));
 test('no emoji or exclamation marks in interface copy', () => {
-  for (const f of ['sheets', 'screens', 'firstrun', 'main', 'rules']) { const t = readFileSync(new URL(`../web/js/${f}.js`, import.meta.url), 'utf8'); assert.doesNotMatch(t, /\p{Extended_Pictographic}/u, f); assert.doesNotMatch(t, /[a-z]!['"<`]/, f); }
+  for (const f of ['sheets', 'screens', 'firstrun', 'main', 'rules', 'lesson', 'lessons']) { const t = readFileSync(new URL(`../web/js/${f}.js`, import.meta.url), 'utf8'); assert.doesNotMatch(t, /\p{Extended_Pictographic}/u, f); assert.doesNotMatch(t, /[a-z]!['"<`]/, f); }
 });

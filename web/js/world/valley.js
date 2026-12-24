@@ -2,12 +2,13 @@
 // It never changes the ledger: every action goes back through the callbacks.
 
 import { T, U, solid, halo, soft, paletteAt, clamp, lerp, smooth, rng, glowMat } from './gfx.js';
-import { heightAt, trailDist, inLake, regionAt, buildGround, buildWater, buildSky, CAMP, LAKE, BEACONS, GATES, SPINE, BOUNDS } from './land.js';
-import { flocks, KIND_BY_REGION, beacon, camp, cloudBank, ERRAND, goalCairn, wantLantern } from './props.js';
+import { heightAt, trailDist, inLake, regionAt, buildGround, buildWater, buildSky, CAMP, LAKE, BEACONS, GATES, SPINE, BOUNDS, POST } from './land.js';
+import { flocks, KIND_BY_REGION, beacon, camp, cloudBank, ERRAND, goalCairn, wantLantern, post, trailFlags } from './props.js';
 import { ranger, ANIMAL, COMPANION, turn } from './fauna.js';
-import { beacons, campLevel, errandFor, residents, seedsLeft, treeSize } from '../game.js';
+import { beacons, campLevel, errandFor, learned, residents, seedsLeft, treeSize } from '../game.js';
 import { haze } from '../money.js';
 import { ERRANDS, BEACON_NAME, SPECIES } from '../rules.js';
+import { LESSONS, TOPICS } from '../lessons.js';
 import { dayOf } from '../util.js';
 
 const HOME = { hare: [9, 3], fox: [-16, 5], deer: [15, -7], owl: [-17, -9], otter: [2.2, -37], heron: [7.4, -49.5], goat: [-11, -80], eagle: [6, -78], bear: [18, -69], leopard: [-10, -105] };
@@ -31,7 +32,7 @@ export function createValley(host, stick, cb) {
   const ground = buildGround(), water = buildWater(), sky = buildSky(), F = flocks();
   scene.add(ground.mesh, water.group, sky.group);
   for (const f of [...Object.values(F.trees), ...Object.values(F.wild), F.snag, F.rock, F.bush, F.grass, ...F.flowers]) scene.add(f.m);
-  const clear = (x, z, m = 0) => !inLake(x, z, 1.6 + m) && Math.hypot(x - CAMP.x, z - CAMP.z) > 9 + m && BEACONS.every(b => Math.hypot(x - b.x, z - b.z) > 4 + m);
+  const clear = (x, z, m = 0) => !inLake(x, z, 1.6 + m) && Math.hypot(x - CAMP.x, z - CAMP.z) > 9 + m && Math.hypot(x - POST.x, z - POST.z) > 4 + m && BEACONS.every(b => Math.hypot(x - b.x, z - b.z) > 4 + m);
   (function dress() {
     const r = rng(77);
     for (let i = 0; i < 1500; i++) {
@@ -61,6 +62,14 @@ export function createValley(host, stick, cb) {
   const base = camp(); base.group.position.set(CAMP.x, heightAt(CAMP.x, CAMP.z), CAMP.z); scene.add(base.group);
   const clouds = GATES.map(z => { const c = cloudBank(z, heightAt); scene.add(c.mesh); return c; });
   const fireLight = new T.PointLight('#ff9a4a', 0, 20, 1.6); fireLight.position.set(CAMP.x, heightAt(CAMP.x, CAMP.z) + 1.6, CAMP.z - 2.4); scene.add(fireLight);
+
+  const shop = post(); shop.position.set(POST.x, heightAt(POST.x, POST.z), POST.z); shop.rotation.y = 0.35; scene.add(shop);
+  // Flag places: evenly spaced along the trail from camp to the summit, on alternating sides.
+  const flagAt = (() => {
+    const seg = SPINE.slice(1).map(([x, z], i, a) => (i ? Math.hypot(x - a[i - 1][0], z - a[i - 1][1]) : 0)), total = seg.reduce((a, b) => a + b), n = LESSONS.length;
+    return LESSONS.map((_, i) => { let d = 9 + (total - 12) * i / (n - 1), k = 1; while (k < seg.length - 1 && d > seg[k]) d -= seg[k++]; const [x0, z0] = SPINE[k], [x1, z1] = SPINE[k + 1], t = d / seg[k], s = i % 2 ? 1.5 : -1.5, x = lerp(x0, x1, t) - (z1 - z0) / seg[k] * s, z = lerp(z0, z1, t) + (x1 - x0) / seg[k] * s; return { x, y: heightAt(x, z) - 0.1, z }; }).map(p => { const b = BEACONS.find(b => Math.hypot(p.x - b.x, p.z - b.z) < 3); if (b) { p.x = b.x + 3.4; p.y = heightAt(p.x, p.z) - 0.1; } return p; });
+  })();
+  const flags = trailFlags(flagAt); scene.add(...flags.meshes);
 
   // Motes by day, fireflies by night, always around the player.
   const N = 90, mp = new Float32Array(N * 3), mr = rng(5), seeds = Array.from({ length: N }, () => [mr() * 34 - 17, mr() * 6, mr() * 34 - 17, mr() * 9]);
@@ -128,6 +137,8 @@ export function createValley(host, stick, cb) {
       spots.key = key;
     }
     spots.forEach((s, i) => { s.o.userData.done(e.done[i]); s.ring.visible = s.ray.visible = !e.done[i] && !tour; });
+    shop.userData.open(!tour && S.learn.day !== today);
+    flags.set(learned(S).sort((a, b) => (S.learn.done[a.id].first < S.learn.done[b.id].first ? -1 : 1)).map(l => TOPICS[l.topic].color));
     const waiting = S.wants.filter(w => w.state === 'waiting').length;
     while (lanterns.length < Math.min(6, waiting)) { const l = wantLantern(); scene.add(l); lanterns.push(l); }
     lanterns.forEach((l, i) => { l.visible = i < waiting; });
@@ -178,7 +189,7 @@ export function createValley(host, stick, cb) {
     p.x = clamp(p.x, -27, 27); p.z = clamp(p.z, north(), BOUNDS.south - 2);
     const ld = Math.hypot(p.x - LAKE.x, (p.z - LAKE.z) * 0.92), R = LAKE.r - 0.6;
     if (ld < R) { const k = R / (ld || 1); p.x = LAKE.x + (p.x - LAKE.x) * k; p.z = LAKE.z + (p.z - LAKE.z) * k; }
-    for (const [x, z, r] of [...base.colliders().map(([x, z, r]) => [x + CAMP.x, z + CAMP.z, r]), ...BEACONS.map(b => [b.x, b.z, 2.2])]) {
+    for (const [x, z, r] of [...base.colliders().map(([x, z, r]) => [x + CAMP.x, z + CAMP.z, r]), ...BEACONS.map(b => [b.x, b.z, 2.2]), [POST.x, POST.z, 2]]) {
       const dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz) || 0.01; if (d < r) { p.x = x + dx / d * r; p.z = z + dz / d * r; }
     }
   }
@@ -188,7 +199,7 @@ export function createValley(host, stick, cb) {
     pts.push({ x, z, r: stop }); route = pts; routeDone = done; route.t = 0;
   }
   function plantSpot(also = []) {
-    const ok = (x, z) => Math.abs(x) < 26 && z > north() - 1 && z < 40 && !inLake(x, z, 1.8) && trailDist(x, z) > 1.6 && Math.hypot(x - CAMP.x, z - CAMP.z) > 8.6 && BEACONS.every(b => Math.hypot(x - b.x, z - b.z) > 4) && [...S.trees, ...also].every(t => Math.hypot(t.x - x, t.z - z) > 2.1);
+    const ok = (x, z) => Math.abs(x) < 26 && z > north() - 1 && z < 40 && !inLake(x, z, 1.8) && trailDist(x, z) > 1.6 && Math.hypot(x - CAMP.x, z - CAMP.z) > 8.6 && Math.hypot(x - POST.x, z - POST.z) > 4 && BEACONS.every(b => Math.hypot(x - b.x, z - b.z) > 4) && [...S.trees, ...also].every(t => Math.hypot(t.x - x, t.z - z) > 2.1);
     for (const r of [1.7, 2.6, 3.8]) for (const a of [0, 0.7, -0.7, 1.4, -1.4]) { const x = pos.x + Math.sin(heading + a) * r, z = pos.z + Math.cos(heading + a) * r; if (ok(x, z)) return { x, z }; }
     return null;
   }
@@ -234,6 +245,7 @@ export function createValley(host, stick, cb) {
     const near = (x, z) => Math.hypot(pos.x - x, pos.z - z);
     if (!tour) {
       const b = beacons(S).find(b => b.ready && near(BEACONS[b.i].x, BEACONS[b.i].z) < 5.5); if (b) return { kind: 'light', id: b.i, label: `Light the ${BEACON_NAME[b.i].toLowerCase()}` };
+      if (S.learn.day !== today && near(POST.x, POST.z) < 4.4) return { kind: 'learn', id: 0, label: 'Hear today\'s story' };
       const e = S.errand, i = spots.findIndex((s, i) => !e.done[i] && near(s.x, s.z) < 2.8); if (i >= 0) return { kind: 'spot', id: i, label: `${ERRANDS[e.kind].verb} the ${ERRANDS[e.kind].one}` };
       const a = animals.find(a => a.star.visible && near(a.o.position.x, a.o.position.z) < (a.id === 'eagle' ? 10 : 5.5)); if (a) return { kind: 'sight', id: a.id, label: `Record the ${SPECIES.find(s => s.id === a.id).name.toLowerCase()}` };
     }
@@ -242,6 +254,7 @@ export function createValley(host, stick, cb) {
   }
   function act() {
     const a = findAction(); if (!a || a.off || busy > 0) return;
+    if (a.kind === 'learn') { route = null; cb.learn(); return; }
     busy = 0.55; me.userData.act(); route = null;
     if (a.kind === 'plant') { const n = !tour && seedsLeft(S, today) > 5 ? 3 : 1, got = [];
       for (let i = 0; i < n; i++) { const p = plantSpot(got); if (!p) break; got.push({ x: +p.x.toFixed(2), z: +p.z.toFixed(2), k: kindFor(p.z, i) }); burst(p.x, p.z, '#b7e08a', 8); }
@@ -271,6 +284,7 @@ export function createValley(host, stick, cb) {
     else s.push({ p: at(-9, -98, 16), l: at(0, -114, 5), d: 2.4 }, { hold: 2 });
     play([...s, { back: 1, d: 1.4 }], done, false);
   }
+  function showFlag(i) { const p = flagAt[i]; if (!p) return; play([{ p: at(p.x + 2.4, Math.min(p.z + 7, 40), 3.4), l: V3(p.x, p.y + 1.7, p.z), d: 1.3 }, { hold: 1.5 }, { back: 1, d: 1.2 }]); burst(p.x, p.z, '#ffd27a', 24); }
   const want = { p: V3(0, 0, 0), l: V3(0, 0, 0) };
   function follow() {
     const a = yaw, dist = 11.5, hgt = 4.9;
@@ -343,11 +357,11 @@ export function createValley(host, stick, cb) {
   }
 
   return {
-    refresh, act, showBeacons, showLight, scatter,
+    refresh, act, showBeacons, showLight, showFlag, scatter,
     start() { if (!paused) return; paused = false; last = performance.now(); resize(); if (S) relight(); follow(); if (camPos.distanceTo(want.p) > 60) { camPos.copy(want.p); camLook.copy(want.l); } raf = requestAnimationFrame(frame); },
     stop() { paused = true; cancelAnimationFrame(raf); input.x = input.y = 0; ptr = null; stick.hidden = true; keys.clear(); },
     setPad(px) { if (px !== pad) { pad = px; resize(); } },
-    setTour(t) { tour = t; if (S) spots.forEach((s, i) => { s.ring.visible = s.ray.visible = !S.errand.done[i] && !tour; }); emit(true); },
+    setTour(t) { tour = t; if (S) shop.userData.open(!tour && S.learn.day !== today); if (S) spots.forEach((s, i) => { s.ring.visible = s.ray.visible = !S.errand.done[i] && !tour; }); emit(true); },
     // A ring to walk into, used by the first tour step.
     setMarker(f) {
       if (marker) scene.remove(marker); marker = new T.Group(); const x = 5.5, z = 13.5; marker.position.set(x, heightAt(x, z) + 0.25, z);
@@ -357,6 +371,7 @@ export function createValley(host, stick, cb) {
       if (cine) return;
       if (where === 'marker' && marker) goTo(marker.position.x, marker.position.z, 1);
       if (where === 'errand') { const i = spots.map((s, i) => [i, S.errand.done[i] ? 1e9 : Math.hypot(s.x - pos.x, s.z - pos.z)]).sort((a, b) => a[1] - b[1])[0]; if (i[1] < 1e9) goTo(spots[i[0]].x, spots[i[0]].z, 2); }
+      if (where === 'learn') goTo(POST.x - 2.2, POST.z + 2.6, 1, () => cb.learn());
       if (where === 'beacon') { const b = beacons(S).find(b => b.ready); if (b) goTo(BEACONS[b.i].x, BEACONS[b.i].z + 2.6, 1); }
       if (where === 'plant') { if (!plantSpot()) { const p = scatter(12).sort((a, b) => Math.hypot(a.x - pos.x, a.z - pos.z) - Math.hypot(b.x - pos.x, b.z - pos.z))[0]; if (p) goTo(p.x, p.z, 1); } }
       const a = animals.find(a => a.id === where); if (a) goTo(a.o.position.x, a.o.position.z, 4);

@@ -215,6 +215,28 @@ export function goalCairn(color = '#e07a55') {
   g.add(mesh([...[0.75, 0.6, 0.44, 0.3].map((r, i) => part(G.ball(r, 1), ['#5d6470', '#a5a8aa'], [Math.sin(i * 2) * 0.08, 0.3 + i * 0.5, 0], [0, i, 0], [1.1, 0.55, 1], 0.12)), part(G.cyl(0.035, 0.045, 2.2, 5), '#7a5640', [0, 2.4, 0])], M.solid), mesh([part(flag, color)], canvasMat));
   return g;
 }
+// The trading post: a covered table with a board, open to the trail.
+export function post() {
+  const g = new T.Group();
+  g.add(mesh([
+    ...[[-1.7, -1], [1.7, -1], [-1.7, 1], [1.7, 1]].map(([x, z]) => part(G.cyl(0.09, 0.12, 2.9, 6), ['#4f382b', '#8a6247'], [x, 1.4, z])),
+    part(G.box(4.4, 0.14, 1.7), ['#8e3a26', '#c65a3a'], [0, 3.05, 0.75], [0.42, 0, 0], 1, 0.05), part(G.box(4.4, 0.14, 1.7), ['#a8452c', '#d2683f'], [0, 3.05, -0.75], [-0.42, 0, 0], 1, 0.05),
+    part(G.box(3, 0.14, 1.1), ['#a87a54', '#c79a68'], [0, 1.05, 0.1]), ...[-1.2, 1.2].map(x => part(G.box(0.16, 1, 0.8), '#6d4c38', [x, 0.5, 0.1])),
+    ...[[-0.9, 0.3], [-0.55, 0.45], [-0.75, 0.2]].map(([x, y], i) => part(G.cyl(0.16, 0.16, y, 10), ['#c98a2e', '#ffd672'], [x, 1.12 + y / 2, 0.1 + i * 0.16])),
+    part(G.box(0.5, 0.4, 0.4), ['#6b4a35', '#c1946b'], [0.75, 1.32, 0.05], [0, 0.3, 0]), part(G.cone(0.2, 0.5, 6), ['#1f4a3e', '#4f9070'], [0.1, 1.4, 0.2]),
+    part(G.box(1.5, 0.95, 0.08), ['#23463e', '#2f5a50'], [0, 2.1, -0.95]), part(G.box(0.8, 0.07, 0.1), '#eb9a45', [-0.2, 2.25, -0.9]), part(G.box(0.5, 0.07, 0.1), '#d5e4dc', [-0.35, 2.02, -0.9]),
+  ], M.solid));
+  const c = halo('#ffc46a', 2.6, 0.7); c.position.set(1.55, 2.3, 1.1); g.add(new T.Mesh(new T.BoxGeometry(0.24, 0.32, 0.24).translate(1.55, 2.3, 1.1), glowMat('#ffe0a0')), c);
+  const ring = new T.Mesh(new T.TorusGeometry(2.9, 0.06, 5, 40).rotateX(Math.PI / 2), glowMat('#ffd07a', 0.9)); ring.position.y = 0.25; const ray = halo('#ffd07a', 1, 0.4); ray.scale.set(1.8, 17, 1); ray.position.y = 7.5; g.add(ring, ray);
+  g.userData.open = on => { ring.visible = ray.visible = on; }; return g;
+}
+// One flag per finished lesson, up the side of the trail.
+export function trailFlags(places) {
+  const pole = new Flock(part(G.cyl(0.035, 0.05, 2.5, 5), ['#4f382b', '#a87a54'], [0, 1.25, 0]), M.solid, places.length);
+  const tri = new T.BufferGeometry(); tri.setAttribute('position', new T.Float32BufferAttribute([0.03, 2.45, 0, 0.03, 1.8, 0, 1.15, 2.1, 0.08], 3));
+  const cloth = new Flock(part(tri, '#ffffff'), solid({ sway: 0.03, side: T.DoubleSide }), places.length); const col = new T.Color();
+  return { meshes: [pole.m, cloth.m], set(colors) { while (pole.items.length > colors.length) { pole.clear(); cloth.clear(); } for (let i = pole.items.length; i < colors.length; i++) { const p = places[i]; pole.add(p.x, p.y, p.z, 1, 0); cloth.m.setColorAt(cloth.add(p.x, p.y, p.z, 1, -0.35), col.set(colors[i])); } if (cloth.m.instanceColor) cloth.m.instanceColor.needsUpdate = true; } };
+}
 export function wantLantern() {
   const g = new T.Group();
   g.add(new T.Mesh(new T.CylinderGeometry(0.26, 0.2, 0.5, 8), glowMat('#ffd9a0', 0.92)), mesh([part(G.cyl(0.28, 0.28, 0.05, 8), '#a8452c', [0, 0.27, 0]), part(G.cyl(0.21, 0.21, 0.05, 8), '#a8452c', [0, -0.27, 0])], M.solid));

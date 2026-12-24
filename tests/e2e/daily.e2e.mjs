@@ -1,16 +1,17 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { start, seeded, walk, walkUntil } from './server.mjs';
+import { autoplay, start, seeded, walk, walkUntil } from './server.mjs';
 let app; before(async () => { app = await start(); }); after(() => app?.stop());
 const S = p => p.evaluate(() => JSON.parse(localStorage['timberline.v7']));
 
-test('the daily loop: log, plant, errand, then the day is done', async () => {
+test('the daily loop: log, lesson, plant, errand, then the day is done', async () => {
   const p = await app.page({ seed: seeded });
   await p.click('[data-step="log"]'); await p.click('#lgo'); assert.match(await p.textContent('#le'), /above zero/);
   await p.fill('#la', '45.50'); await p.fill('#ln', 'uber home'); assert.equal(await p.getAttribute('[data-chips=cat] [data-v=Transit]', 'aria-pressed'), 'true');
   await p.click('#lgo'); await p.waitForSelector('#radio'); assert.match(await p.textContent('#radio'), /CH-04 \/\/ \d\d:\d\d/);
   assert.equal((await S(p)).entries.at(-1).amount, 45.5);
-  for (let i = 0; i < 12 && /ready/.test(await p.textContent('[data-step="plant"]')); i++) { await p.click('[data-step="plant"]'); await walkUntil(p, '#act:has-text("Plant"):not([disabled])'); await p.evaluate(() => document.querySelector('#act').click()); await walk(p, 20); }
+  await p.click('[data-step=learn]'); for (let i = 0; i < 25 && !(await p.isVisible('#lesson')); i++) await walk(p, 20); await p.evaluate(autoplay); assert.match(await p.textContent('[data-step=learn]'), /Done/);
+  for (let i = 0; i < 12 && !/All planted/.test(await p.textContent('[data-step="plant"]')); i++) { await p.click('[data-step="plant"]'); await walkUntil(p, '#act:has-text("Plant"):not([disabled])'); await p.evaluate(() => document.querySelector('#act').click()); await walk(p, 20); }
   assert.match(await p.textContent('[data-step="plant"]'), /All planted/);
   for (let i = 0; i < 3; i++) { await p.click('[data-step="errand"]'); for (let k = 0; k < 25; k++) { if (await p.evaluate(() => /Light the l|Pick|Straighten|Stamp/.test(document.querySelector('#act').textContent) && !document.querySelector('#act').hidden)) break; await walk(p, 20); } await p.evaluate(() => tl.world.act()); await walk(p, 15); }
   await p.waitForSelector("text=That's today done"); assert.equal((await S(p)).errands, 1);

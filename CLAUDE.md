@@ -1,13 +1,14 @@
 # Timberline
 
-Offline-first, privacy-first savings goal and expense log inside a small 3D alpine valley. Saving lights beacons that clear cloud off the mountain. Logging earns seeds, seeds become trees, trees bring wildlife back. Spending ahead of the month brings haze. `docs/design.md` has the rules.
+Save, reach goals, and learn one new thing about money a day, as a game. Offline-first, privacy-first savings goal and expense log inside a small 3D alpine valley. Saving lights beacons that clear cloud off the mountain. Logging earns seeds, seeds become trees, trees bring wildlife back. Spending ahead of the month brings haze. `docs/design.md` has the rules.
 
 ## Product rules
 - **Offline-first:** the app must work fully with no network. Local storage is the source of truth.
 - **Privacy-first:** no analytics, trackers, third-party SDKs, or remote calls carrying financial data. Nothing leaves the device unless the user explicitly exports it.
 - Forest state is derived from the user's own budget data. No dark patterns, streak guilt, or fake urgency.
-- One verb, one result: save lights beacons, log grows the forest, errands build camp. Don't add currencies, meters, battles or timers.
-- A daily visit takes about two minutes and has an end ("That's today done"). First run is a short tour that can't be skipped.
+- One verb, one result: save lights beacons, log grows the forest, a lesson raises a flag on the trail, errands build camp. Don't add currencies, meters, battles or timers.
+- A daily visit takes about five minutes and has an end ("That's today done"). First run is a short tour that can't be skipped.
+- Lessons (`lessons.js`) are played before they're explained: the idea's name appears only after the game, and never in the story. Numbers are made up and the app says so. Teach how things work, never what to buy.
 - Older saves (`timberline.v6.state`, v2) must keep loading. Never overwrite a ledger that can't be read without asking.
 
 ## Visual rules
@@ -35,7 +36,7 @@ The Lookout is a ranger in a fire watchtower who reports on the user's finances 
 
 ## Project layout
 - `web/` is the app (ES modules, no build step). `android/` wraps it in a WebView and copies `web/` into the APK at build time, so edit `web/` only.
-- `web/js/rules.js`, `money.js` and `game.js` are pure and unit tested. `store.js` owns the save format, `voice.js` the Lookout's dispatches, `world/` the 3D valley (three.js is vendored).
+- `web/js/rules.js`, `money.js` and `game.js` are pure and unit tested. `store.js` owns the save format, `voice.js` the Lookout's dispatches, `lessons.js` the 42 lessons as data, `lesson.js` the player, `world/stage.js` its 3D table, `world/` the 3D valley (three.js is vendored).
 - `LedgerStore.kt` encrypts the ledger. Its file name, key alias and layout must not change, or updates lose data.
 - `tests/` runs on Node 22 with `node --test`. `store/` holds the Play listing kit and release guide; `npm run store:shots` retakes its images.
 - Signing keys and `android/keystore.properties` never go in the repo.

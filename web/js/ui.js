@@ -3,6 +3,7 @@
 const I = {
   valley: '<path d="M3 19 9.5 7l4 7 2-3L21 19Z"/><path d="m8 10 1.5 1.5L11 10"/>', money: '<rect x="4" y="3.5" width="16" height="17" rx="2"/><path d="M8 8h8M8 12h8M8 16h4"/>',
   goals: '<path d="M8 21h8M10 21l1-9h2l1 9M8 12h8"/><path d="M12 9c-2-1.2-2-3.2 0-6 2 2.8 2 4.8 0 6Z"/>', journal: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3Z"/><path d="M5 17a3 3 0 0 1 3-3h11M9 8h6"/>',
+  learn: '<path d="M6 21V4"/><path d="M6 5h12l-3 4 3 4H6"/>', minus: '<path d="M5 12h14"/>',
   plus: '<path d="M12 5v14M5 12h14"/>', check: '<path d="m5 12.5 4.5 4.500L19 7.5"/>', seed: '<path d="M12 21v-9"/><path d="M12 13C7 13 5 10 5 6c5 0 7 3 7 7ZM12 11c0-3.5 2-6 7-6 0 4-2 6-7 6Z"/>',
   map: '<path d="M12 21s6-5.7 6-11a6 6 0 1 0-12 0c0 5.3 6 11 6 11Z"/><circle cx="12" cy="10" r="2.2"/>', pen: '<path d="M4 20l1-4L16.5 4.500a2 2 0 0 1 3 3L8 19Z"/>', close: '<path d="M6 6l12 12M18 6 6 18"/>',
   flame: '<path d="M12 21c-4 0-6-2.5-6-5.5 0-4 4-5.5 4.5-11.5 4 2.5 7.5 6.5 7.5 11 0 3.5-2 6-6 6Z"/>', wait: '<circle cx="12" cy="12" r="8"/><path d="M12 7.500V12l3 2"/>', go: '<path d="m9 5 7 7-7 7"/>',

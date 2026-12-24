@@ -5,7 +5,7 @@ How to get Timberline from this repo onto Google Play. Play Console works in a p
 ## Before you start
 
 - The package id is `io.github.dehshat.timberline.trail`, the same as the 3.x APK. Play fixes it for good on the first upload, so change `applicationId` in `android/app/build.gradle.kts` now if you want another one.
-- Version 4.0.0 installs over 3.x and keeps its data only if both are signed with the same key. With a different key, Android refuses the update: export a backup from 3.x first, uninstall it, then import into 4.0.0.
+- Version 4.x installs over 3.x and keeps its data only if both are signed with the same key. With a different key, Android refuses the update: export a backup from 3.x first, uninstall it, then import into 4.0.0.
 
 ## 1. Try the test APK
 

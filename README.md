@@ -1,8 +1,8 @@
 # Timberline
 
-A savings goal and expense log for Android, set in a small 3D mountain valley. You save toward one goal, and at 25, 50, 75 and 100% you light a beacon that clears the cloud off the next part of the mountain. Logging what you spend earns seeds, seeds grow into trees, and trees bring wildlife back.
+A savings goal and expense log for Android, set in a small 3D mountain valley. You save toward one goal, and at 25, 50, 75 and 100% you light a beacon that clears the cloud off the next part of the mountain. Logging what you spend earns seeds, seeds grow into trees, and trees bring wildlife back. Every day there is also a short game that teaches one idea about money or investing.
 
-A visit is meant to take about two minutes: log the day, plant, run a short errand, and the app tells you that today is done.
+A visit is meant to take about five minutes: log the day, play the day's lesson, plant, run a short errand, and the app tells you that today is done.
 
 Timberline works fully offline. The Android build has no INTERNET permission, so nothing can leave the phone unless you export a backup yourself.
 
@@ -13,6 +13,7 @@ Timberline works fully offline. The Android build has no INTERNET permission, so
 | Save toward the goal | A beacon is ready at each quarter. Lighting it opens Mirror Lake, the High Ridge and then the summit. |
 | Log a day, even a zero day | You get a seed to plant, and another if the day stayed under its line. |
 | Plant trees | Ten species move in, one at a time, as the tree count rises. |
+| Play the day's lesson | A flag goes up on the trail, and the idea is kept in the journal. |
 | Run the daily errand | Camp grows from a tent to a watchtower and beyond. |
 | Spend ahead of the month | Haze settles over the valley. It lifts when the month is back on pace. Nothing you grew is lost. |
 
@@ -25,7 +26,7 @@ Timberline works fully offline. The Android build has no INTERNET permission, so
 | `web/` | The app itself: plain ES modules, CSS, fonts and icons. No build step. |
 | `web/js/world/` | The 3D valley, drawn with a bundled copy of three.js. Every model is built in code. |
 | `android/` | Kotlin wrapper that serves `web/` from the APK's assets in a locked-down WebView and keeps the ledger encrypted. |
-| `tests/` | Node tests for the money rules, game rules, storage, dispatches and parser. `tests/e2e/` drives the app in Chromium. |
+| `tests/` | Node tests for the money rules, game rules, lessons, storage, dispatches and parser. `tests/e2e/` drives the app in Chromium. |
 | `tools/store-shots.mjs` | Retakes the Play screenshots and feature graphic from the running app. |
 | `store/` | Play listing, graphics, privacy policy, data safety answers and the release guide. |
 
@@ -46,7 +47,7 @@ npm test
 npm run check        # syntax check of every module
 ```
 
-The browser tests cover first run, the daily loop, beacons, editing entries, goals, the wait list, updating from version 3, and phones that can't draw 3D:
+The browser tests cover first run, the daily loop, all 42 lessons, beacons, editing entries, goals, the wait list, updating from version 3, and phones that can't draw 3D:
 
 ```sh
 npm ci

@@ -49,3 +49,16 @@ export const seeded = async () => {
 // Runs the valley's clock forward without waiting for frames.
 export const walk = (p, n = 60) => p.evaluate(k => tl.world.debug.step(k, 0.05), n);
 export async function walkUntil(p, sel) { for (let i = 0; i < 30; i++) { if (await p.locator(sel).count()) return; await walk(p, 30); } throw new Error('never saw ' + sel); }
+
+// Plays whatever lesson is open to its end, inside the page: finds slider targets and picks answers at random.
+export const autoplay = async () => {
+  const wait = ms => new Promise(r => setTimeout(r, ms)), el = document.querySelector('#lesson'), seen = [];
+  for (let i = 0; i < 400 && !el.hidden; i++) {
+    const r = el.querySelector('#lr'), all = [...el.querySelectorAll('.ls-panel button')], on = all.filter(b => !b.disabled && !b.matches('.ls-split button')); seen.push(el.querySelector('#lp').innerText);
+    const box = el.querySelector('#lp'); if (box.scrollWidth > box.clientWidth + 1) throw new Error('sideways overflow: ' + box.innerText.slice(0, 80));
+    if (r && !on.length) { for (let v = Number(r.min); v <= Number(r.max); v += Number(r.step)) { r.value = v; r.dispatchEvent(new Event('input')); if (!el.querySelector('[data-o]').disabled) break; } continue; }
+    if (!on.length) { await wait(20); continue; }
+    on[Math.floor(Math.random() * on.length)].click(); await wait(2);
+  }
+  if (!el.hidden) throw new Error('lesson never ended: ' + seen.at(-1)); return seen;
+};

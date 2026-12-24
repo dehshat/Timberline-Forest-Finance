@@ -1,11 +1,13 @@
 // The Money, Goals and Journal pages.
 
 import { app } from './app.js';
-import { $, $$, icon } from './ui.js';
+import { $, $$, closeSheet, icon, sheet } from './ui.js';
 import { BEACON_NAME, CAMP, CATS, SPECIES } from './rules.js';
 import { activeGoal, byCategory, dailyLine, fmt, goalPct, goalPlan, lever, month, savedFor } from './money.js';
-import { beacons, campLevel, nextCamp, resident } from './game.js';
+import { beacons, campLevel, learned, lessonFor, nextCamp, resident } from './game.js';
 import { budgetSheet, decideSheet, goalSheet, logSheet, settingsSheet, speciesSheet, wantSheet } from './sheets.js';
+import { openLesson } from './lesson.js';
+import { LESSONS, TOPICS, lessonById } from './lessons.js';
 import { portraits } from './world/portrait.js';
 import { dayOf, daysBetween, esc, longDay, monthOf, niceDay } from './util.js';
 
@@ -47,12 +49,28 @@ export function goals(el) {
   $$('[data-b]', el).forEach(b => { b.onclick = () => { if (app.world) { app.show('valley'); app.world.take('beacon'); } else app.light(Number(b.dataset.b)); }; });
 }
 
+// Field notes: every lesson finished, newest first, each with its one line to keep.
+let allNotes = false;
+const topicDone = (S, k) => LESSONS.filter(l => l.topic === k && S.learn.done[l.id]).length;
+function noteSheet(id) {
+  const l = lessonById(id), d = app.S.learn.done[id];
+  sheet(l.name, `<p style="font-size:19px;font-weight:600;line-height:1.35">${l.keep}</p><p style="margin-top:12px">${l.real}</p>${l.src ? `<p class="mut" style="margin-top:10px">${l.src}</p>` : ''}<p class="mut sm" style="margin-top:12px">From "${l.t}", ${niceDay(d.first).toLowerCase()}.</p><button class="btn" id="np" style="margin-top:16px">Play it again</button>`, r => { $('#np', r).onclick = () => { closeSheet(); openLesson(id); }; });
+}
+function notes(S, t) {
+  const got = learned(S).sort((a, b) => (S.learn.done[a.id].first < S.learn.done[b.id].first ? 1 : -1)), due = S.learn.day !== t, list = allNotes ? got : got.slice(0, 4);
+  return `<div class="sec"><div class="row"><h2>Field notes</h2><span class="mut" style="margin-right:4px"><span class="n">${got.length}</span> of ${LESSONS.length}</span></div>
+    ${due ? `<div class="card"><b>${lessonFor(S, t).t}</b><p class="mut">Today's story from the trading post. About three minutes.</p><button class="btn" id="jl" style="margin-top:12px">Play today's lesson</button></div>` : ''}
+    ${got.length ? `<div class="card list">${list.map(l => `<button class="lnote" data-n="${l.id}" style="--c:${TOPICS[l.topic].color}"><span class="fl">${icon('learn')}</span><span><b>${l.name}</b><br><span class="mut">${l.keep}</span></span></button>`).join('')}${got.length > 4 ? `<button class="link" id="jm">${allNotes ? 'Show fewer' : 'Show all notes'}</button>` : ''}</div>
+    <div class="card duo">${Object.entries(TOPICS).map(([k, x]) => `<div><span class="mut sm">${x.name}</span><div class="bar"><b style="width:${topicDone(S, k) / 7 * 100}%;background:${x.color}"></b></div></div>`).join('')}</div>` : ''}</div>`;
+}
+
 export function journal(el) {
-  const S = app.S, seen = Object.keys(S.sightings).length, lvl = campLevel(S), nx = nextCamp(S), done = S.goals.filter(g => g.doneAt), im = portraits([...SPECIES.map(s => s.id), 'camp' + lvl]);
+  const S = app.S, t = dayOf(), seen = Object.keys(S.sightings).length, lvl = campLevel(S), nx = nextCamp(S), done = S.goals.filter(g => g.doneAt), im = portraits([...SPECIES.map(s => s.id), 'camp' + lvl]);
   el.innerHTML = `<div class="head">${TOPO}<div class="row"><h1 class="g">Journal</h1><button class="btn" id="js" style="width:auto;min-height:44px;background:var(--pine2);color:#fff;font-size:16px">Settings</button></div>
-      <p style="margin-top:10px"><span class="n">${S.trees.length}</span> ${S.trees.length === 1 ? 'tree' : 'trees'} planted, <span class="n">${seen}</span> of ${SPECIES.length} species recorded</p></div>
+      <p style="margin-top:10px"><span class="n">${S.trees.length}</span> ${S.trees.length === 1 ? 'tree' : 'trees'} planted, <span class="n">${seen}</span> of ${SPECIES.length} species</p></div>
+    ${notes(S, t)}
     <div class="sec"><h2>Camp</h2><div class="card">${im['camp' + lvl] ? `<img class="campimg" src="${im['camp' + lvl]}" alt="Your camp">` : ''}<b>${CAMP[lvl - 1].name}</b><p class="mut">${nx ? `${nx.need - S.errands} more ${nx.need - S.errands === 1 ? 'errand' : 'errands'} for: ${nx.name.toLowerCase()}.` : 'Everything is built.'}</p></div></div>
     <div class="sec"><h2>Wildlife</h2><div class="grid">${SPECIES.map(s => { const r = resident(S, s), k = S.sightings[s.id]; return `<button class="sp ${k ? '' : 'no'}" data-sp="${s.id}">${im[s.id] ? `<i><img src="${im[s.id]}" alt=""></i>` : ''}<b>${k || r ? s.name : 'Unknown'}</b><span class="mut sm">${k ? `Seen on ${k.n} ${k.n === 1 ? 'day' : 'days'}` : r ? 'In the valley now' : `At ${s.trees} trees`}</span></button>`; }).join('')}</div></div>
     ${done.length ? `<div class="sec"><h2>Funded goals</h2><div class="card list">${done.map(g => `<div class="row"><span class="bk lit">${icon('flame')}</span><span class="g cut"><b>${esc(g.name)}</b><br><span class="mut sm">${longDay(dayOf(g.doneAt))}</span></span><span class="n">${fmt(savedFor(S, g), S.currency)}</span></div>`).join('')}</div></div>` : ''}`;
-  $('#js', el).onclick = settingsSheet; $$('[data-sp]', el).forEach(b => { b.onclick = () => speciesSheet(b.dataset.sp); });
+  $('#js', el).onclick = settingsSheet; if ($('#jl', el)) $('#jl', el).onclick = () => openLesson(); if ($('#jm', el)) $('#jm', el).onclick = () => { allNotes = !allNotes; journal(el); }; $$('[data-n]', el).forEach(b => { b.onclick = () => noteSheet(b.dataset.n); }); $$('[data-sp]', el).forEach(b => { b.onclick = () => speciesSheet(b.dataset.sp); });
 }

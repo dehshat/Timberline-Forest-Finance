@@ -1,6 +1,7 @@
 // State shape, loading, saving, backups and migration from v6 (goals and deposits) and v2 (budget and ledger).
 
 import { CURRENCY, CATS, COMPANIONS } from './rules.js';
+import { lessonById } from './lessons.js';
 import { addDays, dayOf, isDay, round2, uid } from './util.js';
 
 export const V = 7, KEY = 'timberline.v7';
@@ -12,6 +13,7 @@ export function fresh(now = Date.now()) {
     v: V, createdAt: now, startDay: dayOf(now), currency: 'INR', budget: 0, companion: 'marten',
     goals: [], goalId: null, entries: [], checkins: {}, wants: [],
     trees: [], gift: 0, regions: 1, sightings: {}, met: [], errands: 0, errand: null,
+    learn: { day: null, id: null, done: {} }, // done: lesson id to { first, last, n, ok }
     setup: false, tour: 0, // tour: next step to show; -1 when finished
     seen: { day: null, done: null }, moved: false,
     settings: { sound: true, haptics: true, reminder: false, remindAt: '20:30', detail: 'auto', calm: false },
@@ -40,6 +42,9 @@ export function normalize(raw) {
   S.met = Array.isArray(raw.met) ? raw.met.map(m => str(m, 12)) : []; S.errands = Math.max(0, Math.round(num(raw.errands)));
   const e = raw.errand;
   S.errand = e && isDay(e.day) && ['ember', 'lantern', 'wood', 'sign'].includes(e.kind) && Array.isArray(e.done) && e.done.length === 3 ? { day: e.day, kind: e.kind, region: Math.min(S.regions - 1, Math.max(0, Math.round(num(e.region)))), seed: num(e.seed), done: e.done.map(Boolean), paid: !!e.paid } : null;
+  const l = obj(raw.learn);
+  S.learn.done = Object.fromEntries(Object.entries(obj(l.done)).filter(([k, d]) => lessonById(k) && isDay(d?.first) && isDay(d?.last)).map(([k, d]) => [k, { first: d.first, last: d.last, n: Math.max(1, Math.round(num(d.n, 1))), ok: !!d.ok }]));
+  if (isDay(l.day) && S.learn.done[l.id]) { S.learn.day = l.day; S.learn.id = l.id; }
   S.setup = !!raw.setup && !!S.goals.length; S.tour = Math.round(num(raw.tour)); S.moved = !!raw.moved;
   S.seen = { day: isDay(raw.seen?.day) ? raw.seen.day : null, done: isDay(raw.seen?.done) ? raw.seen.done : null };
   const t = obj(raw.settings);

@@ -54,8 +54,8 @@ test('the errand is stable for a day, pays once and builds the camp', () => {
 });
 test('a day over the line leaves smoulders the next morning', () => { const S = state(); spend(S, D1, 900); assert.equal(game.errandFor(S, D2).kind, 'ember'); assert.notEqual(game.errandFor(S, '2026-06-03').kind, 'ember'); });
 test('letting a want go earns a seed', () => { const S = state(dayOf()); const w = addWant(S, { name: 'Shoes', amount: 900, days: 3 }); assert.equal(w.until, addDays(dayOf(), 3)); w.state = 'passed'; w.doneDay = dayOf(); assert.equal(game.seedsEarned(S), 1); });
-test('the day is done when all three steps are', () => {
+test('the day is done when all four steps are', () => {
   const S = state(); assert.equal(game.today(S, D1).all, false); spend(S, D1, 5); assert.equal(game.today(S, D1).plant, false);
-  plant(S, 1); S.errand.done.fill(true); assert.equal(game.today(S, D1).all, true);
+  plant(S, 1); S.errand.done.fill(true); assert.equal(game.today(S, D1).all, false); game.finishLesson(S, game.lessonFor(S, D1).id, true, D1); assert.equal(game.today(S, D1).all, true);
   assert.equal(at(D1) > 0, true);
 });

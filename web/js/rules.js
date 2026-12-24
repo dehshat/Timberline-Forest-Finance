@@ -1,10 +1,10 @@
 // The fixed parts of the game and the ledger. No logic here.
 
 export const CURRENCY = {
-  INR: { sym: '₹', locale: 'en-IN', goal: 50000, budget: 15000, quick: [100, 250, 500, 1000] },
-  USD: { sym: '$', locale: 'en-US', goal: 1500, budget: 700, quick: [5, 10, 25, 50] },
-  EUR: { sym: '€', locale: 'en-IE', goal: 1500, budget: 650, quick: [5, 10, 25, 50] },
-  GBP: { sym: '£', locale: 'en-GB', goal: 1200, budget: 600, quick: [5, 10, 25, 50] },
+  INR: { sym: '₹', locale: 'en-IN', goal: 50000, budget: 15000, unit: 100, quick: [100, 250, 500, 1000] },
+  USD: { sym: '$', locale: 'en-US', goal: 1500, budget: 700, unit: 1, quick: [5, 10, 25, 50] },
+  EUR: { sym: '€', locale: 'en-IE', goal: 1500, budget: 650, unit: 1, quick: [5, 10, 25, 50] },
+  GBP: { sym: '£', locale: 'en-GB', goal: 1200, budget: 600, unit: 1, quick: [5, 10, 25, 50] },
 };
 export const CATS = {
   Food: { color: '#d9823b' }, Transit: { color: '#4f86a6' }, Shopping: { color: '#b8648a' }, Fun: { color: '#8a72b8' },
