@@ -1,58 +1,42 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
-<meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#0e181c">
-<meta name="color-scheme" content="dark">
-<meta name="description" content="A private budget and savings tracker. Spending less than you planned grows back an alpine valley.">
-<title>Timberline</title>
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-<link rel="preload" href="fonts/barlow-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fonts/space-mono-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/app.css">
-<script type="module" src="js/main.js"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#0D1816">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="Timberline — 3D gamified personal savings RPG. Turn real-world savings milestones into an alpine summit expedition.">
+  <title>Timberline</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/barlow-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/space-mono-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/valley3d.css">
+  <link rel="stylesheet" href="css/camp-wilds.css">
+  <link rel="stylesheet" href="css/battle.css">
+  <link rel="stylesheet" href="css/onboarding.css">
+  <script type="module" src="js/main.js"></script>
 </head>
 <body>
-<div id="app">
-
-  <section id="forest" class="screen" aria-label="Forest">
-    <div class="mapwrap">
-      <div id="map"></div>
-      <div class="hud">
-        <button class="lvchip glass" id="lvChip" aria-label="Forest level"></button>
-        <div class="hud-r">
-          <button class="wx glass" id="wxChip" aria-label="Forest health"></button>
-          <button class="gear glass" id="gearBtn" aria-label="Settings"></button>
-        </div>
+  <div id="app" class="app-shell">
+    <div id="scrollShell" class="screen-host">
+      <!-- Persistent Live Three.js 3D Open-World Alpine Valley (Visible on Camp Tab) -->
+      <div id="camp3dWrap" class="camp-3d-wrap">
+        <div id="valley3dHost" class="map3d"></div>
       </div>
-      <button class="ping" id="ping" aria-live="polite"><span class="st"></span><p></p></button>
-      <button class="trackchip" id="trackChip" hidden></button>
+      <main id="screenHost" aria-live="polite"></main>
     </div>
-    <div class="zonebar"><div class="zones" id="zones" role="group" aria-label="Jump to a part of the valley"></div></div>
-    <div class="panel" id="forestPanel"></div>
-  </section>
+    <nav id="tabbar" class="tabbar" role="tablist" aria-label="Main navigation"></nav>
+  </div>
 
-  <section id="ledger" class="screen page" aria-label="Ledger"></section>
-  <section id="radio" class="screen page chat" aria-label="Radio"></section>
-  <section id="guide" class="screen page" aria-label="Field guide"></section>
-
-</div>
-
-<nav class="tabbar" id="tabbar" aria-label="Main">
-  <button class="tab" data-tab="forest"></button>
-  <button class="tab" data-tab="ledger"></button>
-  <button class="plus" id="plusBtn" aria-label="Log an entry"></button>
-  <button class="tab" data-tab="radio"></button>
-  <button class="tab" data-tab="guide"></button>
-</nav>
-
-<div class="toast" id="toast" role="status" aria-live="polite"><span id="toastMsg"></span><button id="toastBtn"></button></div>
-<div id="sheets"></div>
-<div class="onb" id="onboard" hidden></div>
-<noscript><p style="padding:24px;color:#ece6d9;font-family:sans-serif">Timberline needs JavaScript to run.</p></noscript>
+  <div id="modalHost" class="modal-host" hidden></div>
+  <div id="battleOverlay" class="battle-overlay" hidden></div>
+  <div id="onboardingHost" class="onboarding-host" hidden></div>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <noscript><p style="padding:24px;color:#ECE6D9;font-family:sans-serif">Timberline requires JavaScript to run.</p></noscript>
 </body>
 </html>

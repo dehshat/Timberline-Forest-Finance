@@ -18,11 +18,11 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "io.github.dehshat.timberline"
+        applicationId = "io.github.dehshat.timberline.trail"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 16
+        versionName = "3.0.1"
     }
 
     signingConfigs {
