@@ -44,11 +44,12 @@ export const seeded = async () => {
   Object.assign(S, { goals: [g], goalId: g.id, budget: 3000, setup: true, tour: -1 });
   for (let i = 5; i > 0; i--) st.addEntry(S, { type: 'spend', amount: 20 + i, cat: 'Food', note: 'Lunch', day: u.addDays(u.dayOf(), -i) });
   S.trees = tl.world ? tl.world.scatter(8).map(t => ({ ...t, day: S.startDay })) : [];
-  S.seen.wide = true; tl.replaceState(S);
+  // The story is already told here, so it doesn't step in front of what's being tested.
+  S.seen.wide = S.seen.six = true; S.story.n = 12; tl.replaceState(S);
 };
 // Runs the valley's clock forward without waiting for frames.
 export const walk = (p, n = 60) => p.evaluate(k => tl.world.debug.step(k, 0.05), n);
-export async function walkUntil(p, sel) { for (let i = 0; i < 30; i++) { if (await p.locator(sel).count()) return; await walk(p, 30); } throw new Error(`never saw ${sel}: ${await p.evaluate(() => { const a = document.querySelector('#act'), { x, z } = tl.world.debug.pos; return JSON.stringify({ x, z, hidden: a.hidden, says: a.textContent, trees: tl.S.trees.slice(-3), steps: document.querySelector('.steps')?.innerText }); })}`); }
+export async function walkUntil(p, sel) { for (let i = 0; i < 30; i++) { if (await p.locator(sel).count()) return; await walk(p, 30); } throw new Error(`never saw ${sel}: ${await p.evaluate(() => { const a = document.querySelector('#act'), { x, z } = tl.world.debug.pos; return JSON.stringify({ x, z, hidden: a.hidden, says: a.textContent, trees: tl.S.trees.slice(-3), steps: document.querySelector('#panel')?.innerText }); })}`); }
 
 // Plays whatever lesson is open to its end, inside the page: finds slider targets and picks answers at random.
 export const autoplay = async () => {

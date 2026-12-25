@@ -3,6 +3,8 @@
 import { CURRENCY, CATS, COMPANIONS } from './rules.js';
 import { lessonById } from './lessons.js';
 import { PULLS, SETS, itemById } from './wide.js';
+import { RULE_KEYS } from './check.js';
+import { PARTS } from './story.js';
 import { PLACES, stonePlaces } from './world/atlas.js';
 import { addDays, dayOf, isDay, round2, uid } from './util.js';
 
@@ -14,12 +16,13 @@ export function fresh(now = Date.now()) {
   return {
     v: V, createdAt: now, startDay: dayOf(now), currency: 'INR', budget: 0, companion: 'marten',
     goals: [], goalId: null, entries: [], checkins: {}, wants: [],
-    trees: [], gift: 0, regions: 1, sightings: {}, met: [], errands: 0, errand: null,
+    trees: [], gift: 0, regions: 1, sightings: {}, met: [], errands: 0, silas: null, // errands counts the days Silas was heard out, which is what builds the camp
+    story: { n: 0, day: null }, checks: { n: 0, saw: {} }, // checks: how many offers were read, and which tricks turned up in them
     learn: { day: null, id: null, done: {} }, // done: lesson id to { first, last, n, ok }
     wide: { tricks: {}, counters: {}, papers: {}, stones: {}, visited: {} }, // what has been played or read past the pass
     setup: false, tour: 0, // tour: next step to show; -1 when finished
-    seen: { day: null, done: null, wide: false }, moved: false,
-    settings: { sound: true, haptics: true, reminder: false, remindAt: '20:30', detail: 'auto', calm: false, stick: 'left' },
+    seen: { day: null, done: null, wide: false, six: false }, moved: false,
+    settings: { sound: true, haptics: true, reminder: false, remindAt: '20:30', detail: 'auto', calm: false, stick: 'left', pay: 0 },
   };
 }
 
@@ -43,8 +46,9 @@ export function normalize(raw) {
   S.gift = Math.min(20, Math.max(0, num(raw.gift))); S.regions = Math.min(4, Math.max(1, Math.round(num(raw.regions, 1))));
   S.sightings = Object.fromEntries(Object.entries(obj(raw.sightings)).filter(([, s]) => isDay(s?.first) && isDay(s?.last)).map(([k, s]) => [str(k, 12), { first: s.first, last: s.last, n: Math.max(1, num(s.n, 1)) }]));
   S.met = Array.isArray(raw.met) ? raw.met.map(m => str(m, 12)) : []; S.errands = Math.max(0, Math.round(num(raw.errands)));
-  const e = raw.errand;
-  S.errand = e && isDay(e.day) && ['ember', 'lantern', 'wood', 'sign'].includes(e.kind) && Array.isArray(e.done) && e.done.length === 3 ? { day: e.day, kind: e.kind, region: Math.min(S.regions - 1, Math.max(0, Math.round(num(e.region)))), seed: num(e.seed), done: e.done.map(Boolean), paid: !!e.paid } : null;
+  const q = obj(raw.silas), ck = obj(raw.checks), sy = obj(raw.story);
+  S.silas = isDay(q.day) && ['tricks', 'counters'].includes(q.set) && itemById(q.set, q.id) ? { day: q.day, set: q.set, id: q.id, region: Math.min(S.regions - 1, Math.max(0, Math.round(num(q.region)))), seed: num(q.seed), done: !!q.done } : null;
+  S.checks = { n: Math.max(0, Math.round(num(ck.n))), saw: Object.fromEntries(Object.entries(obj(ck.saw)).filter(([k, v]) => RULE_KEYS.includes(k) && num(v) > 0).map(([k, v]) => [k, Math.round(num(v))])) };
   const l = obj(raw.learn);
   S.learn.done = Object.fromEntries(Object.entries(obj(l.done)).filter(([k, d]) => lessonById(k) && isDay(d?.first) && isDay(d?.last)).map(([k, d]) => [k, { first: d.first, last: d.last, n: Math.max(1, Math.round(num(d.n, 1))), ok: !!d.ok }]));
   if (isDay(l.day) && S.learn.done[l.id]) { S.learn.day = l.day; S.learn.id = l.id; }
@@ -53,9 +57,12 @@ export function normalize(raw) {
   S.wide.stones = Object.fromEntries(Object.entries(obj(w.stones)).filter(([id, d]) => known.includes(id) && isDay(d)));
   S.wide.visited = Object.fromEntries(Object.keys(PLACES).filter(k => isDay(obj(w.visited)[k])).map(k => [k, w.visited[k]]));
   S.setup = !!raw.setup && !!S.goals.length; S.tour = Math.round(num(raw.tour)); S.moved = !!raw.moved;
-  S.seen = { day: isDay(raw.seen?.day) ? raw.seen.day : null, done: isDay(raw.seen?.done) ? raw.seen.done : null, wide: !!raw.seen?.wide };
+  S.seen = { day: isDay(raw.seen?.day) ? raw.seen.day : null, done: isDay(raw.seen?.done) ? raw.seen.done : null, wide: !!raw.seen?.wide, six: !!raw.seen?.six };
   const t = obj(raw.settings);
-  S.settings = { sound: t.sound !== false, haptics: t.haptics !== false, reminder: !!t.reminder, remindAt: /^([01]\d|2[0-3]):[0-5]\d$/.test(t.remindAt) ? t.remindAt : '20:30', detail: ['auto', 'low', 'high'].includes(t.detail) ? t.detail : 'auto', calm: !!t.calm, stick: t.stick === 'right' ? 'right' : 'left' };
+  S.settings = { sound: t.sound !== false, haptics: t.haptics !== false, reminder: !!t.reminder, remindAt: /^([01]\d|2[0-3]):[0-5]\d$/.test(t.remindAt) ? t.remindAt : '20:30', detail: ['auto', 'low', 'high'].includes(t.detail) ? t.detail : 'auto', calm: !!t.calm, stick: t.stick === 'right' ? 'right' : 'left', pay: Math.max(0, num(t.pay)) };
+  // A save from before the story starts at the first part it hasn't already lived through.
+  S.story.day = isDay(sy.day) ? sy.day : null; S.story.n = 'n' in sy ? Math.min(PARTS.length, Math.max(0, Math.round(num(sy.n)))) : 0;
+  if (!('n' in sy) && S.setup) while (S.story.n < PARTS.length && PARTS[S.story.n].have(S) >= PARTS[S.story.n].need) S.story.n++;
   return S;
 }
 

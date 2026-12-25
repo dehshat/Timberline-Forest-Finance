@@ -13,7 +13,7 @@ export function morning(S, day = dayOf()) {
   if (beacons(S).some(b => b.ready)) return `${BEACON_NAME[beacons(S).find(b => b.ready).i]} is stacked and dry. Bring a match.`;
   if (y >= S.startDay && loggedOn(S, y) && S.budget) {
     if (underLine(S, y)) return pick([`Yesterday held under the line. Today's is ${line}.`, `Quiet night on the ridge, and yesterday came in under. ${line} for today.`, `Clear air to the north. Yesterday stayed under, today's line is ${line}.`], day);
-    return `Yesterday ran ${fmt(spentOn(S, y) - dailyLine(S, y), c)} over, so there's smoke in the valley. Today's line is ${line}.`;
+    return `Yesterday ran ${fmt(spentOn(S, y) - dailyLine(S, y), c)} over, so there's haze in the valley. Today's line is ${line}.`;
   }
   if (haze(S, day) > 0.4) return `Haze is sitting low this month. ${line} a day clears it by the end.`;
   if (g) { const b = beacons(S, g).find(x => !x.lit); if (b?.short) return `${fmt(b.short, c)} to the ${BEACON_NAME[b.i].toLowerCase()}. Today's line is ${line}.`; }
@@ -37,6 +37,13 @@ export function planted(S) {
   const n = nextSpecies(S), d = n ? n.trees - S.trees.length : 0;
   return n && d > 0 && S.regions > n.region ? `Tree's in. ${d} more and a ${n.name.toLowerCase()} might move back.` : `Tree's in. It'll be full height in three days.`;
 }
+// Something was left on the shelf. days is what it would have cost in saving for the goal.
+export function left(S, w, days) {
+  const n = S.wants.filter(x => x.state === 'passed').length;
+  if (n === 1) return `There goes a lantern. ${fmt(w.amount, S.currency)} stayed in your pocket.`;
+  return days > 1 && days < 400 ? pick([`Lantern ${n} is up. That one would have cost ${days} days.`, `${days} days, still yours. ${n} lanterns over the valley.`], w.id) : `Lantern ${n} is up. ${fmt(w.amount, S.currency)} stayed in your pocket.`;
+}
+export const silasGone = built => (built ? `Silas left a cartload at camp. We have a new addition: ${built.toLowerCase()}.` : 'Silas is packing up. He left a few boards for camp.');
 export const raised = (name, n, total) => (n >= total ? `Last flag's up. The whole trail is marked, and the old lessons come round again.` : `Flag's up for ${name.replace(/^(A|An|The) /, x => x.toLowerCase())}. ${n === 1 ? 'First one' : `${n}`} on the trail.`);
 export function dayDone(S, day = dayOf()) {
   const m = month(S, day), left = leftToday(S, day), next = addDays(day, 1);

@@ -13,8 +13,9 @@ export const lessonOpen = () => !!open;
 const shade = on => ['main', '#tabs'].forEach(q => { $(q).inert = on; });
 export function closeLesson() {
   if (!open) return false;
-  clearInterval(open.timer); open.stage?.dispose(); open = null;
-  const el = $('#lesson'); el.hidden = true; el.innerHTML = ''; delete el.dataset.wide; shade(false); app.show(app.tab); return true;
+  clearInterval(open.timer); open.stage?.dispose();
+  const f = open.onClose; open = null;
+  const el = $('#lesson'); el.hidden = true; delete el.dataset.who; el.innerHTML = ''; delete el.dataset.wide; shade(false); app.show(app.tab); f?.(); return true;
 }
 // Resolves to the tools a game needs, or null if another one opened first. stage: false leaves the top free for a drawing in HTML.
 export async function openShell({ topic, label, leave, pips = 4, stage = true }) {

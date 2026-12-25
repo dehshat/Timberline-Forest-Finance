@@ -1,4 +1,5 @@
-// First run. Setup asks for a goal, a budget and a companion, then the tour runs in the valley.
+// First run. It opens with one offer to read, because that's what the app is for. Setup then asks for a goal,
+// a budget and a companion, and a three-step tour runs in the valley. The story introduces everything after that.
 // Neither can be skipped. Progress is saved after every step.
 
 import { app } from './app.js';
@@ -6,7 +7,9 @@ import { $, $$, icon } from './ui.js';
 import { CURRENCY } from './rules.js';
 import { newGoal } from './store.js';
 import { dailyLine, fmt } from './money.js';
-import { beacons, loggedOn, seedsLeft } from './game.js';
+import { portraits } from './world/portrait.js';
+import { loggedOn, seedsLeft } from './game.js';
+import { finishItem } from './wide.js';
 import { goalForm, importFlow, logSheet, petPicker } from './sheets.js';
 import { play } from './sound.js';
 import { dayOf } from './util.js';
@@ -17,11 +20,24 @@ export function setup() {
   const el = $('#setup'), S = app.S; el.hidden = false; document.body.classList.add('touring');
   const panel = h => { el.innerHTML = `<div class="panel">${h}</div>`; el.scrollTop = 0; };
   const welcome = () => {
-    el.className = ''; panel(`<p class="brand">Timberline</p><p style="margin-top:12px;font-size:18px">Save for one real goal, and learn one new thing about money every day. What you put aside takes you up this mountain.</p><p class="mut" style="margin-top:8px">It takes about five minutes a day. Nothing you enter leaves this phone.</p><button class="btn" id="a">Set my goal</button><button class="btn warn" id="b" style="margin-top:4px;color:var(--ink2)">I have a backup</button>`);
-    $('#a').onclick = () => { play('tap'); goal(); }; $('#b').onclick = importFlow;
+    el.className = ''; panel(`<p class="brand">Timberline</p><p style="margin-top:12px;font-size:19px;line-height:1.35">Shops are very good at selling. This is where you get good at noticing.</p><p class="mut" style="margin-top:8px">Works offline. Nothing you enter leaves this phone.</p><button class="btn" id="a">Start</button><button class="btn warn" id="b" style="margin-top:4px;color:var(--ink2)">I have a backup</button>`);
+    $('#a').onclick = () => { play('tap'); offer(); }; $('#b').onclick = importFlow;
+  };
+  // Played before anything is explained or asked for.
+  const offer = () => {
+    const C = CURRENCY[S.currency], m = n => fmt(n * C.unit, S.currency), im = app.world ? portraits(['cast:silas'])['cast:silas'] : ''; let tries = 0;
+    const L = [['h', 'Brass lamp'], ['was', `Was ${m(80)}`], ['now', m(35)], ['p', 'Works with any standard bulb']];
+    el.className = 'full'; panel(`<div class="meet">${im ? `<img src="${im}" alt="">` : ''}<p><b>A man with a cart stops you on the trail.</b><br><span id="oq">One line on his tag is working on you. Tap it.</span></p></div><div class="lamp">${L.map(([k, t], i) => `<button class="ol ol-${k}" data-l="${i}"><span>${t}</span></button>`).join('')}</div><div id="oa"></div>`);
+    $$('[data-l]', el).forEach(b => { b.onclick = () => {
+      if (b.dataset.l !== '1' && tries++ < 1) { play('tap'); b.classList.add('not'); b.disabled = true; $('#oq').textContent = 'That one\'s only a fact. Which line makes the price look good?'; return; }
+      play('spot'); $$('[data-l]', el).forEach(x => { x.disabled = true; x.classList.toggle('hit', x.dataset.l === '1'); }); finishItem(S, 'tricks', 'oldprice', b.dataset.l === '1' && tries < 2); app.commit();
+      $('#oq').textContent = b.dataset.l === '1' ? 'That\'s the one.' : 'It was the old price.';
+      $('#oa').innerHTML = `<p class="ls-name" style="font-size:27px;margin-top:16px">A made-up old price</p><p>Nobody ever paid ${m(80)}. It's printed there so that ${m(35)} feels like a win.</p><p style="margin-top:10px">Timberline finds lines like that in real offers, and shows you what a price costs in days of something you want more.</p><button class="btn" id="a">So what do I want?</button>`;
+      $('#a').onclick = () => { play('tap'); goal(); }; $('#oa').scrollIntoView({ block: 'end' });
+    }; });
   };
   const goal = () => {
-    el.className = 'full'; panel(`${pips(3, 0)}<h1>Your goal</h1><div class="seg" style="margin-top:12px">${Object.entries(CURRENCY).map(([k, c]) => `<button data-c="${k}" aria-pressed="${k === S.currency}">${c.sym} ${k}</button>`).join('')}</div><div id="gf"></div><button class="btn" id="a">Continue</button>`);
+    el.className = 'full'; panel(`${pips(3, 0)}<h1>What do you want more?</h1><p class="mut">One real thing to save for. Every price you check is counted against it.</p><div class="seg" style="margin-top:12px">${Object.entries(CURRENCY).map(([k, c]) => `<button data-c="${k}" aria-pressed="${k === S.currency}">${c.sym} ${k}</button>`).join('')}</div><div id="gf"></div><button class="btn" id="a">Continue</button>`);
     const f = goalForm($('#gf'), null, S.currency);
     $$('[data-c]', el).forEach(b => { b.onclick = () => { S.currency = b.dataset.c; goal(); }; });
     $('#a').onclick = () => { const x = f.read(); if (!x) return; const g = newGoal({ name: x.name, target: x.target, by: x.by, base: x.saved }); S.goals = [g]; S.goalId = g.id; app.commit(); budget(); };
@@ -36,7 +52,7 @@ export function setup() {
   const pet = () => {
     el.className = 'full'; panel(`${pips(3, 2)}<h1>Who's coming with you?</h1><p class="mut">Company for the trail. You can swap any time.</p>${petPicker(S.companion)}<button class="btn" id="a">Go to camp</button>`);
     $$('[data-pet]', el).forEach(b => { b.onclick = () => { S.companion = b.dataset.pet; $$('[data-pet]', el).forEach(x => x.setAttribute('aria-pressed', x === b)); app.world?.refresh(S); play('tap'); }; });
-    $('#a').onclick = () => { S.setup = true; if (!S.moved) S.gift = 2; S.tour = 0; el.hidden = true; app.begin(); };
+    $('#a').onclick = () => { S.setup = true; if (!S.moved) S.gift = 2; S.tour = 0; S.seen.six = S.seen.wide = true; el.hidden = true; app.begin(); };
   };
   if (S.goals.length) (S.budget ? pet : budget)(); else welcome();
 }
@@ -44,18 +60,16 @@ export function setup() {
 /* ---------- the tour ---------- */
 export function tour() {
   const S = app.S, W = app.world, panel = $('#panel');
+  if (S.tour > 2) S.tour = -1; // left part-way through an older, longer tour
   if (S.tour < 0) return finish();
   document.body.classList.add('touring'); app.show('valley');
-  const next = () => { app.logged = app.didPlant = null; W?.skip(); S.tour++; app.commit(); if (S.tour >= 6) { S.tour = -1; app.commit(); finish(); } else tour(); };
-  const card = (h, p, btn, f) => { panel.innerHTML = `<div class="tourcard">${pips(6, S.tour)}<h2>${h}</h2><p>${p}</p>${btn ? `<button class="btn" id="tb">${btn}</button>` : ''}</div>`; if (btn) $('#tb').onclick = f; app.fit(); };
+  const next = () => { app.logged = app.didPlant = null; W?.skip(); S.tour++; app.commit(); if (S.tour >= 3) { S.tour = -1; app.commit(); finish(); } else tour(); };
+  const card = (h, p, btn, f) => { panel.innerHTML = `<div class="tourcard">${pips(3, S.tour)}<h2>${h}</h2><p>${p}</p>${btn ? `<button class="btn" id="tb">${btn}</button>` : ''}</div>`; if (btn) $('#tb').onclick = f; app.fit(); };
   const steps = [
     () => { if (!W) return next(); W.setTour('walk'); W.setMarker(() => { play('spot'); next(); }); card('Walk to the light', 'The stick walks. Drag anywhere else to look round, or tap a spot and your ranger goes there.', 'Walk there for me', () => W.take('marker')); },
-    () => { W?.setTour('log'); if (loggedOn(S, dayOf())) return next(); app.logged = next; card('Log your day', 'This is the habit everything else grows from. Add one thing you spent today, or say you spent nothing.', 'Log today', () => logSheet()); },
+    () => { W?.setTour('log'); if (loggedOn(S, dayOf())) return next(); app.logged = next; card('Log your day', 'Add one thing you spent today, or say you spent nothing. It takes ten seconds, and it\'s the only thing to keep up.', 'Log today', () => logSheet()); },
     () => { W?.setTour('plant'); if (!seedsLeft(S)) return next(); app.didPlant = next; card('Plant your seed', 'Each day you log earns a seed. Trees bring the wildlife back, and planted trees are never taken away.', 'Find a good spot', () => (W ? W.take('plant') : app.plantAuto())); },
-    () => { const b = beacons(S), c = S.currency, n = b.find(x => !x.lit) || b[3]; W?.setTour('beacons'); W?.showBeacons(); card('Four beacons to the top', `Your savings light them. ${n.short ? `The next needs <b class="n">${fmt(n.short, c)}</b> more, and` : 'The first is ready, and'} each one clears the cloud from another part of the mountain.`, 'Got it', next); },
-    () => { S.seen.wide = true; if (!W) return next(); W.setTour('places'); W.showPlaces(); card('Three places to wander', 'A Fair full of selling tricks, a harbour where you run the counter, and an Archive of papers that moved fortunes. None of it is due. The compass opens the map.', 'Got it', next); },
-    () => { W?.setTour('day'); card("A day's work", 'Log, hear a story at the trading post, plant, then run one short errand. Each story is a small game, and it teaches one idea about money. After that the day is done.', 'Start', next); },
   ];
   steps[S.tour]();
 }
-function finish() { document.body.classList.remove('touring'); app.world?.hour(null); app.world?.setTour(null); app.logged = app.didPlant = null; app.commit(); app.greet(true); }
+function finish() { const S = app.S; document.body.classList.remove('touring'); app.world?.hour(null); app.world?.setTour(null); app.logged = app.didPlant = null; S.seen.day = dayOf(); app.commit(); }

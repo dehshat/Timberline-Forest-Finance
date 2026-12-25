@@ -31,6 +31,25 @@ export function keeper(coat, hat, skin = '#e8b088') {
     part(G.cyl(0.42, 0.44, 0.05, 12), hat, [0, 1.8, 0]), part(G.cyl(0.21, 0.24, 0.36, 9), hat, [0, 1.97, 0])], mat));
   const k = Math.random() * 6; g.userData.tick = t => { g.rotation.z = Math.sin(t * 1.1 + k) * 0.025; g.scale.y = 1 + Math.sin(t * 1.8 + k) * 0.012; }; return g;
 }
+// Silas Quill: a long dark coat, a red scarf, and a hat that's a little too good for the trail.
+export function quill() {
+  const g = new T.Group(), coat = ['#23242c', '#4b4e60'], hat = ['#1d1e25', '#3a3c48'], skin = '#d8a27c';
+  g.add(mesh([part(G.cyl(0.21, 0.5, 1.42, 9), coat, [0, 0.74, 0]), part(G.cyl(0.25, 0.27, 0.16, 9), ['#a8351f', '#d2573a'], [0, 1.45, 0]), part(G.box(0.13, 0.52, 0.06), ['#a8351f', '#d2573a'], [0.12, 1.2, 0.27], [0.16, 0, 0.1]), part(G.ball(0.25, 2), skin, [0, 1.72, 0]), part(G.cone(0.055, 0.2, 5), '#c48a62', [0, 1.71, 0.28], [1.45, 0, 0]),
+    ...[1, -1].flatMap(s => [part(G.ball(0.03, 1), '#14191c', [s * 0.09, 1.77, 0.225]), part(G.box(0.1, 0.022, 0.03), '#3a2c25', [s * 0.095, 1.835 + s * 0.012, 0.23], [0, 0, s * -0.16]), part(G.cone(0.034, 0.15, 5), '#3a2c25', [s * 0.075, 1.63, 0.235], [0, 0, s * -1.45])]),
+    part(G.cyl(0.075, 0.1, 0.78, 6), coat, [-0.34, 1.08, 0.1], [-0.35, 0, -0.2]), part(G.cyl(0.075, 0.1, 0.78, 6), coat, [0.34, 1.08, 0.14], [-0.5, 0, 0.25]), part(G.ball(0.085, 1), skin, [0.44, 0.73, 0.33]), part(G.ball(0.085, 1), skin, [-0.41, 0.72, 0.22]),
+    part(G.cyl(0.45, 0.47, 0.045, 14), hat, [0, 1.92, 0], [0.05, 0, 0.06]), part(G.cyl(0.25, 0.22, 0.38, 10), hat, [0.01, 2.11, 0], [0.05, 0, 0.06]), part(G.cyl(0.235, 0.235, 0.08, 10), ['#c98a2e', '#ffd672'], [0, 1.98, 0], [0.05, 0, 0.06])], mat));
+  g.userData.tick = t => { g.rotation.z = Math.sin(t * 1.1) * 0.03; g.scale.y = 1 + Math.sin(t * 1.8) * 0.012; }; return g;
+}
+// Silas and the cart, with a light over them while there's something to hear.
+export function silasCart() {
+  const g = new T.Group(), man = quill(), tag = (x, y, r) => [part(G.box(0.2, 0.28, 0.03), '#fff3da', [x, y, 0.93], [0, 0, r]), part(G.box(0.11, 0.04, 0.035), '#c8553a', [x, y - 0.03, 0.935], [0, 0, r])], wheel = z => [part(G.ring(0.42, 0.055, 5, 16), wood, [0.55, 0.45, z]), ...[0, 1, 2].map(i => part(G.box(0.05, 0.8, 0.05), wood, [0.55, 0.45, z], [0, 0, i * 1.047])), part(G.ball(0.09, 0), '#c98a2e', [0.55, 0.45, z])];
+  const cart = mesh([part(G.box(2.3, 0.14, 1.4), pale, [0, 0.8, 0]), ...[0.72, -0.72].map(z => part(G.box(2.3, 0.34, 0.08), ['#8e3a26', '#c65a3a'], [0, 1, z])), part(G.box(0.08, 0.34, 1.4), ['#8e3a26', '#c65a3a'], [1.12, 1, 0]), ...wheel(0.84), ...wheel(-0.84), part(G.cyl(0.06, 0.06, 0.75, 6), wood, [-0.85, 0.4, 0]), ...[0.5, -0.5].map(z => part(G.cyl(0.045, 0.045, 1.3, 6), wood, [-1.6, 0.9, z], [0, 0, 1.45])),
+    ...[[-1, 0.62], [1, 0.62], [-1, -0.62], [1, -0.62]].map(([x, z]) => part(G.cyl(0.045, 0.055, 1.7, 6), wood, [x, 1.65, z])), ...Array.from({ length: 6 }, (_, i) => part(G.box(0.42, 0.07, 1.9), i % 2 ? '#f6ead2' : '#c8553a', [-1.05 + i * 0.42, 2.52 + (i % 2) * 0.012, 0], [0.12, 0, 0])), part(G.cyl(0.02, 0.02, 2.1, 4), '#7a5843', [0, 1.94, 0.93], [0, 0, 1.571]), ...tag(-0.7, 1.75, 0.08), ...tag(-0.25, 1.73, -0.06), ...tag(0.25, 1.76, 0.04), ...tag(0.7, 1.74, -0.09),
+    part(G.cyl(0.05, 0.16, 0.36, 8), ['#c98a2e', '#ffd672'], [-0.6, 1.18, 0.2]), part(G.cone(0.24, 0.26, 9), ['#d9943c', '#ffe08a'], [-0.6, 1.46, 0.2]), part(G.box(0.46, 0.4, 0.42), ['#2f5d57', '#4f8c7e'], [0, 1.07, 0.1], [0, 0.3, 0]), part(G.box(0.4, 0.34, 0.4), ['#8a72b8', '#b79ad6'], [0.02, 1.44, 0.1], [0, -0.2, 0]), part(G.cyl(0.15, 0.17, 0.42, 9), ['#3d7590', '#7fb0cc'], [0.55, 1.08, 0.25]), part(G.ball(0.2, 1), ['#b8431f', '#e08a72'], [0.56, 1.42, 0.25])], mat);
+  cart.position.set(1.7, 0, -0.5); cart.rotation.y = -0.3; g.add(man, cart, put(new T.Mesh(new T.BoxGeometry(0.2, 0.28, 0.2), glowMat('#ffe0a0')), 0.75, 1.9, 0.75)); const lamp = halo('#ffc46a', 2, 0.6); lamp.position.set(0.75, 1.9, 0.75); g.add(lamp);
+  const m = mark(1.3); m.children[1].scale.set(1.3, 15, 1); m.children[1].position.y = 7; g.add(m);
+  g.userData.open = on => { m.visible = on; }; g.userData.tick = t => { man.userData.tick(t); if (m.visible) { const k = 1 + Math.sin(t * 2.6) * 0.07; m.children[0].scale.set(k, 1, k); } }; return g;
+}
 function awning(c, w = 2.6, d = 1.7, y = 2.5) {
   const n = 6, P = [];
   for (let i = 0; i < n; i++) { const x = (i + 0.5) / n * w - w / 2, k = i % 2 ? '#f6ead2' : c; P.push(part(G.box(w / n, 0.08, d), k, [x, y, 0.25], [0.34, 0, 0]), part(G.box(w / n, 0.3, 0.05), k, [x, y - 0.42, 0.25 + d / 2 - 0.05])); }
@@ -95,7 +114,7 @@ export function harbour() {
   // The chandler's stall.
   stand('shop', mesh([...legs(2.8, 1.5, 2.6), ...awning('#3d7590', 3, 1.9), part(G.box(2.7, 0.12, 1), pale, [0, 1.12, 0.2]), part(G.box(2.6, 1, 0.08), ['#35566b', '#6d93a6'], [0, 0.56, 0.66]), part(G.ring(0.34, 0.1, 6, 14), '#e07a55', [-0.75, 1.55, 0.2]), part(G.cyl(0.18, 0.22, 0.5, 8), ['#ffd98a', '#fff1c4'], [0.1, 1.45, 0.2]), part(G.box(0.5, 0.44, 0.4), wood, [0.85, 1.4, 0.2])], mat), DESK_TURN.shop, put(keeper(['#2f5f78', '#5f93ad'], ['#4c3a2b', '#7a5f45']), 0, 0, -0.75));
   // Silas himself, with a table at the end of the pier.
-  const silas = put(keeper(['#23242c', '#474a58'], ['#1d1e25', '#3a3c48'], '#d8a27c'), 0, 0, -0.62), table = mesh([part(G.box(1.5, 0.1, 0.7), pale, [0, 1, 0]), ...[-0.6, 0.6].map(x => part(G.box(0.1, 1, 0.5), wood, [x, 0.5, 0])), part(G.box(0.55, 0.05, 0.4), '#fff3da', [-0.2, 1.08, 0], [0, 0.2, 0]), part(G.cyl(0.13, 0.13, 0.3, 9), ['#c98a2e', '#ffd672'], [0.45, 1.2, 0])], mat);
+  const silas = put(quill(), 0, 0, -0.62), table = mesh([part(G.box(1.5, 0.1, 0.7), pale, [0, 1, 0]), ...[-0.6, 0.6].map(x => part(G.box(0.1, 1, 0.5), wood, [x, 0.5, 0])), part(G.box(0.55, 0.05, 0.4), '#fff3da', [-0.2, 1.08, 0], [0, 0.2, 0]), part(G.cyl(0.13, 0.13, 0.3, 9), ['#c98a2e', '#ffd672'], [0.45, 1.2, 0])], mat);
   const S = stand('fund', table, DESK_TURN.fund, silas); S.position.z += 1.9; marks.fund.position.z = 1.9;
   // The pier.
   const P = [], lampAt = []; for (let i = 0, z = PIER.from; z <= PIER.to; z += 0.62, i++) P.push(part(G.box(PIER.w * 2 + 0.3, 0.12, 0.54), i % 3 ? ['#7a5a42', '#a98663'] : ['#6d4f3a', '#94724f'], [0, -0.07, z - c.z], [0, (i % 2 - 0.5) * 0.02, 0]));

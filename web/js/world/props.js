@@ -1,4 +1,4 @@
-// Everything built or grown: trees, rocks, grass, the camp's five stages, beacons, errand props.
+// Everything built or grown: trees, rocks, grass, the camp's five stages, beacons, lanterns.
 
 import { T, G, part, merge, mesh, solid, glowMat, halo, U, rng } from './gfx.js';
 
@@ -183,37 +183,7 @@ export function camp() {
   };
 }
 
-/* ---------- errand props ---------- */
-export const ERRAND = {
-  lantern() {
-    const g = new T.Group();
-    g.add(mesh([part(G.cyl(0.07, 0.11, 2.3, 6), ['#4f382b', '#8a6247'], [0, 1.1, 0]), part(G.box(0.7, 0.08, 0.08), '#7a5640', [0.3, 2.2, 0]), part(G.box(0.42, 0.06, 0.42), '#333b44', [0.55, 1.55, 0]), part(G.cone(0.34, 0.24, 4), '#333b44', [0.55, 2.02, 0], [0, 0.785, 0])], M.solid));
-    const c = new T.Mesh(new T.BoxGeometry(0.28, 0.36, 0.28), new T.MeshBasicMaterial({ color: '#53606a', fog: false })); c.position.set(0.55, 1.76, 0); g.add(c);
-    const h = halo('#ffb866', 3.4, 0.7); h.position.copy(c.position); h.visible = false; g.add(h);
-    g.userData.done = on => { c.material.color.set(on ? '#ffd98a' : '#53606a'); h.visible = on; };
-    return g;
-  },
-  ember() {
-    const g = new T.Group();
-    g.add(mesh([part(G.cyl(0.9, 1.15, 0.1, 9), ['#2a2625', '#4b4240'], [0, 0.05, 0], [0, 0, 0], 1, 0.12), ...[0, 1, 2, 3].map(i => part(G.cyl(0.07, 0.1, 1.1, 5), ['#241f1e', '#4d413c'], [Math.cos(i * 1.7) * 0.3, 0.16, Math.sin(i * 1.7) * 0.3], [1.45, i * 1.7, 0]))], M.solid));
-    const f = fire(0.42); f.position.y = 0.12; g.add(f);
-    const sm = [0, 1, 2, 3].map(() => { const s = halo('#8d8782', 1, 0.3, false); g.add(s); return s; });
-    g.userData.done = on => { f.visible = !on; sm.forEach(s => { s.visible = !on; }); };
-    g.userData.tick = t => { if (!f.visible) return; f.userData.tick(t); sm.forEach((s, i) => { const k = (t * 0.25 + i / 4) % 1; s.position.set(k * 0.6, 0.5 + k * 3.4, 0); s.scale.setScalar(0.7 + k * 2.2); s.material.opacity = 0.34 * (1 - k); }); };
-    return g;
-  },
-  wood() {
-    const g = new T.Group();
-    const w = mesh([[-0.26, 0.16], [0.26, 0.16], [0, 0.16], [-0.13, 0.4], [0.13, 0.4], [0, 0.63]].map(([x, y], i) => part(G.cyl(0.14, 0.14, 1.1, 7), ['#6b4a35', i % 2 ? '#b0815a' : '#c1946b'], [x, y, 0], [1.571, 0, 0], 1, 0.03)).concat(part(G.ring(0.42, 0.035, 4, 12), '#e0b25c', [0, 0.34, 0])), M.solid);
-    g.add(w); g.userData.done = on => { w.visible = !on; }; return g;
-  },
-  sign() {
-    const g = new T.Group();
-    const board = mesh([part(G.box(1.5, 0.42, 0.1), ['#8a6247', '#c79a68'], [0.15, 1.75, 0.06]), part(G.cone(0.3, 0.3, 3), '#c79a68', [1.02, 1.75, 0.06], [0, 0, -1.571], [1, 1, 0.3]), part(G.box(1.1, 0.34, 0.1), ['#7a5640', '#b0815a'], [-0.1, 1.25, 0.06]), part(G.box(0.9, 0.06, 0.02), '#f3ead2', [0.1, 1.75, 0.13])], M.solid);
-    g.add(mesh([part(G.cyl(0.08, 0.1, 2.2, 6), ['#4f382b', '#8a6247'], [0, 1.05, 0])], M.solid), board);
-    g.userData.done = on => { board.rotation.z = on ? 0 : -0.62; board.position.set(on ? 0 : -0.35, on ? 0 : -0.25, 0); }; return g;
-  },
-};
+/* ---------- small things on the trail ---------- */
 
 export function goalCairn(color = '#e07a55') {
   const flag = new T.BufferGeometry(); flag.setAttribute('position', new T.Float32BufferAttribute([0.05, 3.3, 0, 0.05, 2.4, 0, 1.4, 2.85, 0.1], 3));
@@ -249,6 +219,22 @@ export function wantLantern() {
   g.add(halo('#ffb866', 2, 0.5)); return g;
 }
 // A bank of cloud across a gate. It lifts and thins as it opens.
+// Everything left behind, as paper lanterns over the valley. Two draws however many there are.
+export function skyLanterns(heightAt, max = 160) {
+  const body = new T.InstancedMesh(new T.CylinderGeometry(0.85, 0.6, 1.55, 7, 1, true), new T.MeshBasicMaterial({ color: '#ffd59a', fog: false, side: T.DoubleSide }), max), o = new T.Object3D(), P = new Float32Array(max * 3); body.count = 0; body.frustumCulled = false;
+  const glow = new T.Points(new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(P, 3)), new T.PointsMaterial({ map: halo('#fff', 1).material.map, color: '#ffb05a', size: 6.5, transparent: true, opacity: 0.6, depthWrite: false, blending: T.AdditiveBlending, fog: false })); glow.frustumCulled = false; glow.geometry.setDrawRange(0, 0);
+  const g = new T.Group(); g.add(body, glow); let n = 0;
+  // The first dozen hang where the camp can see them. The rest fill the sky toward the summit.
+  const spot = Array.from({ length: max }, (_, i) => { const a = Math.sin(i * 12.9898) * 43758.5453, b = Math.sin(i * 78.233) * 12543.123, r = a - Math.floor(a), q = b - Math.floor(b), far = Math.min(1, i / 60), x = (r - 0.5) * (24 + far * 24), z = -8 - q * (30 + far * 80); return new T.Vector3(x, heightAt(x, z) + 4.5 + (i * 0.618 % 1) * (5 + far * 12), z); });
+  return {
+    group: g, slot: i => spot[Math.max(0, Math.min(max - 1, i))],
+    set(k) { n = Math.max(0, Math.min(max, k)); body.count = n; glow.geometry.setDrawRange(0, n); g.visible = n > 0; },
+    tick(t, dark) {
+      if (!n) return; for (let i = 0; i < n; i++) { const p = spot[i], x = p.x + Math.sin(t * 0.13 + i * 2.1) * 1.4, y = p.y + Math.sin(t * 0.4 + i * 1.7) * 0.5, z = p.z + Math.cos(t * 0.11 + i) * 1.1; o.position.set(x, y, z); o.rotation.set(Math.sin(t * 0.7 + i) * 0.07, i, Math.cos(t * 0.6 + i) * 0.07); o.updateMatrix(); body.setMatrixAt(i, o.matrix); P[i * 3] = x; P[i * 3 + 1] = y; P[i * 3 + 2] = z; }
+      body.instanceMatrix.needsUpdate = glow.geometry.attributes.position.needsUpdate = true; glow.material.opacity = 0.28 + dark * 0.5;
+    },
+  };
+}
 export function cloudBank(z, heightAt) {
   const r = rng(Math.round(-z * 7)), n = 120, mat = new T.MeshLambertMaterial({ color: '#ffffff', emissive: '#8aa0a8', emissiveIntensity: 0.55, transparent: true, opacity: 0.97, fog: false, flatShading: true });
   const m = new T.InstancedMesh(new T.IcosahedronGeometry(1, 1), mat, n), o = new T.Object3D(); m.frustumCulled = false;

@@ -11,7 +11,10 @@ import { openGame } from './games.js';
 import { play } from './sound.js';
 import { BEACONS, CAMP, GATES, LAKE, PLACES, POST, TRAILS, ZONES, stonePlaces } from './world/atlas.js';
 import { beacons } from './game.js';
-import { dayOf } from './util.js';
+import { RULE_KEYS, goalPerDay, leftBehind, notSpent } from './check.js';
+import { sawList } from './offer.js';
+import { fmt } from './money.js';
+import { dayOf, esc, niceDay } from './util.js';
 
 const PLACE_COLOR = { fair: '#c8553a', harbour: '#3d7590', archive: '#8a6a2f' };
 
@@ -71,16 +74,25 @@ export function aroundCards(S) {
   return `<div class="sec"><h2>Around the valley</h2><div class="card list">${['tricks', 'counters', 'papers', 'stones'].map(k => `<button class="row" data-shelf="${k}"><span class="g"><b>${TITLE[k]}</b><br><span class="mut sm">${LINE[k]}</span><span class="bar" style="display:block"><b style="width:${P[k][0] / P[k][1] * 100}%;background:var(--leaf)"></b></span></span><span class="n mut">${P[k][0]}/${P[k][1]}</span></button>`).join('')}</div></div>`;
 }
 // What usually sells to you: reasons from the wait list, and tricks that got you before.
+export function sawCard(S) {
+  const L = sawList(S); if (!L.length) return '';
+  return `<div class="sec"><div class="row"><h2>Tricks you've caught</h2><span class="mut" style="margin-right:4px"><span class="n">${L.length}</span> of ${RULE_KEYS.length}</span></div><div class="card"><p class="mut">Found in real offers you checked.</p><p class="caught">${L.map(([r, n]) => `<span>${r.name}${n > 1 ? ` <b class="n">${n}</b>` : ''}</span>`).join('')}</p></div></div>`;
+}
+export function lanternCard(S) {
+  const L = leftBehind(S), per = goalPerDay(S), sum = notSpent(S); if (!L.length) return '<div class="sec"><h2>Lanterns</h2><div class="card"><p>Check a price and leave the thing behind, and a lantern goes up over the valley.</p></div></div>';
+  return `<div class="sec"><div class="row"><h2>Lanterns</h2><span class="mut" style="margin-right:4px"><span class="n">${L.length}</span> up</span></div><div class="card"><p><b class="n">${fmt(sum, S.currency)}</b> left behind${per && sum / per >= 1.5 ? `. That's ${Math.round(sum / per)} days of saving you still have` : ''}.</p></div>
+    <div class="card list">${[...L].reverse().slice(0, 6).map(w => `<div class="row"><span class="bk lit">${icon('lantern')}</span><span class="g cut">${esc(w.name)}<br><span class="mut sm">${niceDay(w.doneDay || w.until)}</span></span><span class="n">${fmt(w.amount, S.currency)}</span></div>`).join('')}</div></div>`;
+}
 export function sellsToYou(S) {
   const pulls = pullCount(S), got = SETS.tricks.items.filter(t => S.wide.tricks[t.id]?.got); if (!pulls.length && !got.length) return '';
   const top = pulls[0] && PULLS[pulls[0][0]];
   return `<div class="sec"><h2>What usually sells to you</h2><div class="card">${top ? `<p><b>${top.label}.</b> ${top.why}</p>${pulls.length > 1 ? `<p class="mut sm" style="margin-top:8px">Also: ${pulls.slice(1, 4).map(p => PULLS[p[0]].label.toLowerCase()).join(', ')}.</p>` : ''}` : ''}${got.length ? `<p ${top ? 'style="margin-top:12px"' : ''}>Tricks that have worked on you: ${got.slice(-6).map(t => `<b>${t.name.toLowerCase()}</b>`).join(', ')}.</p>` : ''}</div></div>`;
 }
 
-/* ---------- once, for people who knew the smaller valley ---------- */
-export function biggerSheet(done) {
-  const S = app.S; S.seen.wide = true;
+/* ---------- once, for people who knew the app before ---------- */
+export function newsSheet(done) {
+  const S = app.S; S.seen.six = S.seen.wide = true;
   const r = (i, t, x) => `<div class="row" style="align-items:flex-start;padding:10px 0">${icon(i)}<span class="g"><b>${t}</b><br><span class="mut">${x}</span></span></div>`;
-  sheet('The valley got bigger', `${r('walk', 'The stick stays put', 'It walks. Drag anywhere else to look round, all the way round.')}${r('compass', 'Three new places', 'A Fair to the west, a harbour to the south, an Archive to the east. The compass opens the map.')}${r('learn', 'Seventy games and 48 stones', 'None of them are due. Your day is still the same four steps.')}<button class="btn" id="bg" style="margin-top:14px">Show me</button>`, d => { $('#bg', d).onclick = closeSheet; }, { onClose: done });
+  sheet('What\'s new', `${r('tag', 'Check a price before you pay', 'Paste or share an offer. It marks the tricks and shows the cost in days of your goal.')}${r('lantern', 'Lanterns', 'Everything you leave behind goes up over the valley.')}${r('go', 'One next thing', 'The four buttons are gone. The valley shows the next thing to do, and tells you when the day is done.')}${r('cart', 'Silas Quill', 'He comes up the trail every day with something to sell, and there\'s a story to go with him.')}<button class="btn" id="bg" style="margin-top:14px">Go to the valley</button>`, d => { $('#bg', d).onclick = closeSheet; }, { onClose: done });
 }
 export const markVisit = (S, k) => { const first = !S.wide.visited[k]; if (first) S.wide.visited[k] = dayOf(); return first; };

@@ -21,7 +21,7 @@ test('the stick stays in one place, walks, and leaves the other thumb free to lo
 });
 test('the stick keeps its place when the dock changes, and can move to the right side', async () => {
   const p = await app.page({ seed: seeded }), home = await stickAt(p);
-  await p.click('[data-step=log]'); await p.click('text=Nothing spent today'); await p.waitForSelector('#radio'); assert.deepEqual(await stickAt(p), home);
+  await p.click('#log'); await p.click('text=Nothing spent today'); await p.waitForSelector('#radio'); assert.deepEqual(await stickAt(p), home);
   await p.evaluate(() => { tl.light(0); tl.world.debug.step(260); }); assert.deepEqual(await stickAt(p), home);
   await p.evaluate(() => { tl.S.settings.stick = 'right'; tl.commit(); }); const r = await stickAt(p); assert.ok(r[0] > 195); assert.equal(r[1], home[1]);
   const over = await p.evaluate(() => { const a = document.querySelector('#stick').getBoundingClientRect(), b = document.querySelector('#dock').getBoundingClientRect(); return a.bottom - b.top; }); assert.ok(over <= 0, 'clear of the dock');
@@ -38,10 +38,6 @@ test('the harbour, the archive and a stone are reached from the map too', async 
   for (const [k, says] of [['harbour', 'counter'], ['archive', 'paper']]) { await p.click('#compass'); await p.click(`[data-go=${k}]`); await walk(p, 5); await p.waitForFunction(w => { tl.world.debug.step(10, 0.05); const q = tl.world.where(), a = document.querySelector('#act'); return !a.hidden && !!a.querySelector('small') && (w === 'harbour' ? q.z > 55 : q.x > 60); }, k); await p.evaluate(() => document.querySelector('#act').click()); await p.waitForSelector(`#lesson[data-topic=${k}]`, { state: 'visible' }); await p.click('#lx'); assert.equal(await p.isVisible('#lesson'), false, says); }
   await p.click('#compass'); await p.click('[data-go=stone]'); for (let i = 0; i < 60 && !(await p.isVisible('text=Added to your journal')); i++) { if (await p.evaluate(() => /Read the stone/.test(document.querySelector('#act').textContent) && !document.querySelector('#act').hidden)) await p.evaluate(() => tl.world.act()); else await walk(p, 20); }
   await p.waitForSelector('text=Added to your journal'); assert.equal(Object.keys((await S(p)).wide.stones).length, 1); assert.deepEqual(p.problems, []);
-});
-test('people coming from the smaller valley are told once', async () => {
-  const p = await app.page({ seed: seeded }); await p.evaluate(() => { const s = JSON.parse(localStorage['timberline.v7']); delete s.seen.wide; delete s.wide; localStorage['timberline.v7'] = JSON.stringify(s); }); await p.reload();
-  await p.waitForSelector('text=The valley got bigger'); await p.click('#bg'); await walk(p, 600); assert.equal((await S(p)).seen.wide, true); assert.ok(await p.isVisible('.steps')); await p.reload(); await p.waitForSelector('.steps'); assert.equal(await p.locator('dialog').count(), 0); assert.deepEqual(p.problems, []);
 });
 // Plays one game to its last screen, picking at random, and closes it.
 const playOut = async ([set, id]) => {

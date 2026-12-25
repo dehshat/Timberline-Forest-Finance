@@ -1,9 +1,11 @@
 // The valley's rules. Seeds and beacons come from the ledger, so playing can never stand in for saving.
 
-import { BEACON_PCT, CAMP, ERRANDS, SPECIES, SPOTS } from './rules.js';
-import { activeGoal, dailyLine, goalPct, savedFor, spentOn, underLine } from './money.js';
+import { BEACON_NAME, BEACON_PCT, CAMP, SPECIES } from './rules.js';
+import { activeGoal, goalPct, savedFor, underLine } from './money.js';
 import { LESSONS, lessonById } from './lessons.js';
-import { addDays, clamp, dayOf, daysBetween, hashStr } from './util.js';
+import { SETS, itemById, nextAt, pullCount } from './wide.js';
+import { PULL_OF } from './check.js';
+import { clamp, dayOf, daysBetween, hashStr } from './util.js';
 
 /* ---------- seeds and trees ---------- */
 export const loggedOn = (S, day) => !!S.checkins[day] || S.entries.some(e => e.day === day);
@@ -58,26 +60,29 @@ export function sight(S, id, day = dayOf()) {
   return { first, repeat: false };
 }
 
-/* ---------- daily errand and camp ---------- */
+/* ---------- Silas Quill and camp ---------- */
 export const campLevel = S => CAMP.filter(c => S.errands >= c.need).length;
 export const nextCamp = S => CAMP[campLevel(S)] || null;
-// A day over the line leaves smoulders. Otherwise the errand rotates by date.
-export function errandFor(S, day = dayOf()) {
-  if (S.errand?.day === day) return S.errand;
-  const y = addDays(day, -1), over = S.budget && y >= S.startDay && loggedOn(S, y) && spentOn(S, y) > dailyLine(S, y) + 0.005;
-  const kinds = Object.keys(ERRANDS).filter(k => k !== 'ember'), h = hashStr('errand' + day);
-  S.errand = { day, kind: over ? 'ember' : kinds[h % kinds.length], region: h % S.regions, seed: h, done: Array(SPOTS).fill(false), paid: false };
-  return S.errand;
+// Silas stands somewhere on the open trail each day with one thing to show. Mostly it's an offer to read, and every
+// fourth visit he needs somebody to mind a counter. Tricks that tend to work on this person come up sooner.
+export function silasFor(S, day = dayOf()) {
+  if (S.silas?.day === day) return S.silas;
+  const h = hashStr('silas' + day), open = set => SETS[set].items.filter(i => !S.wide[set][i.id]); let set = 'tricks', from = open('tricks');
+  const desks = open('counters'); if (desks.length && (S.errands % 4 === 3 || !from.length)) { set = 'counters'; from = desks; }
+  if (set === 'tricks' && S.errands < 3) from = from.filter(t => t.hit.length).concat(from.filter(t => !t.hit.length)).slice(0, Math.max(1, from.filter(t => t.hit.length).length));
+  const weak = pullCount(S)[0]?.[0], mine = set === 'tricks' && h % 2 ? from.filter(t => weak && PULL_OF[t.id] === weak) : [];
+  if (mine.length) from = mine;
+  const it = from.length ? from[(h >>> 4) % from.length] : nextAt(S, 'tricks', SETS.tricks.items[h % SETS.tricks.items.length].stall);
+  S.silas = { day, set, id: it.id, region: S.errands ? h % S.regions : 0, seed: h, done: false };
+  return S.silas;
 }
-export function doSpot(S, i) {
-  const e = S.errand;
-  if (!e || e.done[i]) return null;
-  const before = campLevel(S);
-  e.done[i] = true;
-  const finished = e.done.every(Boolean);
-  if (finished && !e.paid) { e.paid = true; S.errands++; }
-  return { left: e.done.filter(d => !d).length, finished, upgraded: campLevel(S) > before ? campLevel(S) : 0 };
+// Hearing him out is what counts. Getting it wrong costs nothing.
+export function heardSilas(S, day = dayOf()) {
+  const s = silasFor(S, day); if (s.done) return null;
+  const before = campLevel(S); s.done = true; S.errands++;
+  return { upgraded: campLevel(S) > before ? campLevel(S) : 0 };
 }
+export const silasItem = S => itemById(S.silas.set, S.silas.id);
 
 /* ---------- the daily lesson ---------- */
 export const learned = S => LESSONS.filter(l => S.learn.done[l.id]);
@@ -103,9 +108,22 @@ export function finishLesson(S, id, ok, day = dayOf()) {
   return { fresh, count: learned(S).length };
 }
 
-/* ---------- the day's four steps ---------- */
+/* ---------- the day ---------- */
+// A day is up to three things: log it, hear Silas out, hear a story. The story of the valley introduces them one at a time.
 export function today(S, day = dayOf()) {
-  const e = errandFor(S, day), seeds = seedsLeft(S, day), log = loggedOn(S, day);
-  const steps = { log, learn: S.learn.day === day, plant: log && seeds === 0, errand: e.done.every(Boolean) };
-  return { ...steps, seeds, spots: e.done.filter(Boolean).length, all: Object.values(steps).every(Boolean) };
+  const seeds = seedsLeft(S, day), log = loggedOn(S, day), n = S.story.n, silas = silasFor(S, day).done, learn = S.learn.day === day;
+  const parts = [['log', log && !seeds], ...(n > 0 ? [['silas', silas]] : []), ...(n === 2 ? [['check', S.checks.n > 0]] : []), ...(n > 2 ? [['learn', learn]] : [])];
+  return { log, seeds, silas, learn, parts, all: parts.every(p => p[1]) };
+}
+// The single next thing to do. Everything else on the screen is optional.
+export function nextStep(S, day = dayOf()) {
+  const d = today(S, day), b = beacons(S).find(x => x.ready), open = k => d.parts.some(p => p[0] === k && !p[1]), due = S.wants.find(w => w.state === 'waiting' && w.until <= day);
+  if (b) return { k: 'beacon', t: `Light the ${BEACON_NAME[b.i].toLowerCase()}`, icon: 'flame' };
+  if (!d.log) return { k: 'log', t: 'Log what you spent today', icon: 'plus' };
+  if (d.seeds) return { k: 'plant', t: d.seeds === 1 ? 'Plant your seed' : `Plant ${d.seeds} seeds`, icon: 'seed' };
+  if (open('silas')) return { k: 'silas', t: S.errands ? 'See what Silas has today' : 'Meet Silas on the trail', icon: 'cart' };
+  if (open('check')) return { k: 'check', t: 'Check a price before you pay', icon: 'tag' };
+  if (open('learn')) return { k: 'learn', t: 'Hear today\'s story', icon: 'learn' };
+  if (due) return { k: 'want', t: `Decide about ${due.name}`, icon: 'wait', id: due.id };
+  return null;
 }

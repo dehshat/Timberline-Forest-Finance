@@ -121,7 +121,7 @@ export function decideSheet(w) {
     ${can ? `<label class="chk" style="margin-top:12px"><input type="checkbox" id="wk">Put the ${fmt(w.amount, S.currency)} toward ${esc(g.name)}</label><p class="mut sm">Tick this only if you'll move the money too.</p>` : ''}
     <button class="btn" id="wp" style="margin-top:16px">Let it go</button><button class="btn alt" id="wb" style="margin-top:10px">I bought it, log the spend</button>`, d => {
     const end = s => { w.state = s; w.doneDay = dayOf(); };
-    $('#wp', d).onclick = () => { const put = $('#wk', d)?.checked; end('passed'); if (put) addEntry(S, { type: 'save', amount: w.amount, note: 'Skipped: ' + w.name }); closeSheet(); play(put ? 'save' : 'log'); app.commit(); app.say(put ? `${w.name} let go. ${fmt(w.amount, S.currency)} heads up the mountain instead.` : `${w.name} let go. There's a seed in it.`); toast('Let go. You earned a seed.'); };
+    $('#wp', d).onclick = () => { const put = $('#wk', d)?.checked; end('passed'); if (put) addEntry(S, { type: 'save', amount: w.amount, note: 'Skipped: ' + w.name }); closeSheet(); play(put ? 'save' : 'log'); app.commit(); app.release(w); };
     $('#wb', d).onclick = () => { end('bought'); const e = addEntry(S, { type: 'spend', amount: w.amount, cat: guessCat(w.name) === 'Other' ? 'Shopping' : guessCat(w.name), note: w.name }); closeSheet(); play('log'); app.commit(); app.say(afterLog(S, e)); toast('Logged as spending.'); };
   });
 }
@@ -140,6 +140,12 @@ export function budgetSheet() {
   const S = app.S;
   sheet('Monthly spending', `<p class="mut">What you can spend in a month after rent, bills and savings. The daily line comes from this.</p><div class="f">${amtField('ba', S.budget || '', 'Per month')}</div><p class="err" id="be" role="alert"></p><button class="btn" id="bo">Save</button>`, d => { $('#bo', d).onclick = () => { const a = amount($('#ba', d).value); if (!a) { $('#be', d).textContent = 'Enter an amount above zero.'; return; } S.budget = a; closeSheet(); app.commit(); toast('Budget saved.'); }; });
 }
+// Optional. Lets a price show as hours of work.
+export function paySheet(done) {
+  const S = app.S; sheet('Prices in hours of work', `<p class="mut">Add what you take home in a month and a price check will show the hours it took. It stays on this phone.</p><div class="f">${amtField('pa', S.settings.pay || '', 'Take-home pay per month')}</div><button class="btn" id="po" style="margin-top:18px">Save</button>${S.settings.pay ? '<button class="btn warn" id="px">Stop showing hours</button>' : ''}`, d => {
+    const end = v => { S.settings.pay = v; closeSheet(); app.commit(); done?.(); }; $('#po', d).onclick = () => end(amount($('#pa', d).value)); if ($('#px', d)) $('#px', d).onclick = () => end(0);
+  });
+}
 export function petPicker(sel) {
   const im = portraits(Object.keys(COMPANIONS));
   return `<div class="pets">${Object.entries(COMPANIONS).map(([k, c]) => `<button type="button" data-pet="${k}" aria-pressed="${k === sel}">${im[k] ? `<img src="${im[k]}" alt="">` : ''}${c.name}<small>${c.kind}</small></button>`).join('')}</div>`;
@@ -151,7 +157,7 @@ export function settingsSheet() {
   const S = app.S, T = S.settings, sw = (k, l, x = '') => `<button class="row" role="switch" aria-checked="${!!T[k]}" data-s="${k}"><span class="g">${l}${x ? `<br><span class="mut sm">${x}</span>` : ''}</span><i class="sw"></i></button>`;
   const nav = (id, l, v = '') => `<button class="row" id="${id}"><span class="g">${l}</span><span class="mut">${v}</span>${icon('go', 'mut')}</button>`;
   sheet('Settings', `<div class="list">
-    ${nav('sb', 'Monthly spending', `<span class="n">${fmt(S.budget, S.currency)}</span>`)}${nav('sp', 'Trail companion', COMPANIONS[S.companion].name)}
+    ${nav('sb', 'Monthly spending', `<span class="n">${fmt(S.budget, S.currency)}</span>`)}${nav('sw', 'Prices in hours of work', T.pay ? 'On' : 'Off')}${nav('sp', 'Trail companion', COMPANIONS[S.companion].name)}
     <div class="row"><label class="g" for="sc">Currency<br><span class="mut sm">Changes the symbol. Amounts aren't converted.</span></label><select class="in" id="sc" style="width:auto">${Object.keys(CURRENCY).map(k => `<option ${k === S.currency ? 'selected' : ''}>${k}</option>`).join('')}</select></div>
     ${canRemind() ? `${sw('reminder', 'Evening reminder', 'One notification. It never shows amounts.')}<div class="row"><label class="g" for="st">Reminder time</label><input class="in" style="width:auto" type="time" id="st" value="${T.remindAt}"></div>` : ''}
     ${sw('sound', 'Sound')}${sw('haptics', 'Vibration')}${sw('calm', 'Calm mode', 'Less motion and lower battery use')}
@@ -163,7 +169,7 @@ export function settingsSheet() {
     $$('[data-s]', d).forEach(b => { b.onclick = () => { const k = b.dataset.s; T[k] = !T[k]; b.setAttribute('aria-checked', T[k]); configure(T); if (k === 'reminder') remind(); app.commit(); }; });
     if ($('#st', d)) $('#st', d).onchange = e => { if (/^\d\d:\d\d$/.test(e.target.value)) { T.remindAt = e.target.value; if (T.reminder) remind(); app.commit(); } };
     $('#sc', d).onchange = e => { S.currency = e.target.value; app.commit(); settingsSheet(); }; $('#sk', d).onchange = e => { T.stick = e.target.value; app.commit(); }; $('#sq', d).onchange = e => { T.detail = e.target.value; app.commit(); };
-    $('#sb', d).onclick = budgetSheet; $('#sp', d).onclick = petSheet; $('#sr', d).onclick = () => { closeSheet(); app.replay(); };
+    $('#sb', d).onclick = budgetSheet; $('#sw', d).onclick = () => paySheet(); $('#sp', d).onclick = petSheet; $('#sr', d).onclick = () => { closeSheet(); app.replay(); };
     $('#se', d).onclick = async () => { try { await saveTextFile(`timberline-${dayOf()}.json`, backup(S)); toast('Backup saved.'); } catch (e) { if (e.message !== 'cancelled') toast("The backup couldn't be saved. Try another folder."); } };
     $('#si', d).onclick = importFlow;
     $('#sx', d).onclick = () => confirmSheet('Erase everything?', 'Your ledger, goals and valley will be removed from this phone. This cannot be undone. Export a backup first if you might want them.', 'Erase', () => { erase(); setReminder(false, T.remindAt, '', ''); location.reload(); });

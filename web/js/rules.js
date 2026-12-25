@@ -38,11 +38,4 @@ export const CAMP = [
 export const COMPANIONS = {
   marten: { name: 'Ember', kind: 'Pine marten' }, pika: { name: 'Pip', kind: 'Mountain pika' }, kingfisher: { name: 'Reed', kind: 'Kingfisher' },
 };
-export const ERRANDS = {
-  ember: { title: 'Stamp out the smoulders', verb: 'Stamp out', one: 'smoulder' },
-  lantern: { title: 'Light the trail lanterns', verb: 'Light', one: 'lantern' },
-  wood: { title: 'Gather firewood', verb: 'Pick up', one: 'bundle' },
-  sign: { title: 'Straighten the trail signs', verb: 'Straighten', one: 'sign' },
-};
-export const SPOTS = 3;
 export const WAITS = [1, 3, 7];

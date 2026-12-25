@@ -3,12 +3,12 @@
 
 import { T, U, solid, halo, soft, paletteAt, clamp, lerp, smooth, rng, glowMat } from './gfx.js';
 import { heightAt, standAt, onDeck, trailDist, inLake, regionAt, wallAt, keepIn, canStand, placeAt, frontOf, route as pathTo, stonePlaces, buildGround, buildWater, buildSky, CAMP, LAKE, BEACONS, GATES, SPINE, BOUNDS, POST, PLACES, STANDS, SEA } from './land.js';
-import { flocks, wingFlocks, KIND_BY_REGION, beacon, camp, cloudBank, ERRAND, goalCairn, wantLantern, post, trailFlags } from './props.js';
+import { flocks, wingFlocks, KIND_BY_REGION, beacon, camp, cloudBank, goalCairn, skyLanterns, wantLantern, post, trailFlags } from './props.js';
 import { ranger, ANIMAL, COMPANION, turn } from './fauna.js';
 import * as built from './places.js';
-import { beacons, campLevel, errandFor, learned, residents, seedsLeft, treeSize } from '../game.js';
+import { beacons, campLevel, learned, residents, seedsLeft, silasFor, treeSize } from '../game.js';
 import { haze } from '../money.js';
-import { ERRANDS, BEACON_NAME, SPECIES } from '../rules.js';
+import { BEACON_NAME, SPECIES } from '../rules.js';
 import { LESSONS, TOPICS } from '../lessons.js';
 import { SETS, SET_AT, openAt, progress } from '../wide.js';
 import { STALL } from '../tricks.js';
@@ -86,6 +86,7 @@ export function createValley(host, stick, cb) {
   const gulls = new T.Group(); for (let i = 0; i < 6; i++) { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute([0, 0, 0, -0.7, 0.16, 0.3, -0.07, 0, 0.3, 0, 0, 0, 0.07, 0, 0.3, 0.7, 0.16, 0.3], 3)); gulls.add(new T.Mesh(g, new T.MeshBasicMaterial({ color: '#f4efe4', side: T.DoubleSide, fog: false }))); } scene.add(gulls);
   const FIXED = [...BEACONS.map(b => [b.x, b.z, 2.2]), [POST.x, POST.z, 2], ...Object.values(spots3).flatMap(o => o.colliders), ...stonePlaces().map(p => [p.x, p.z, 0.75])];
   const shop = post(); shop.position.set(POST.x, heightAt(POST.x, POST.z), POST.z); shop.rotation.y = 0.35; scene.add(shop);
+  const silas = built.silasCart(), stand = [0, 0, 0], aloft = skyLanterns(heightAt); let silasKey = '', silasDue = false, rising = null; scene.add(silas, aloft.group); FIXED.push(stand);
   // Flag places: evenly spaced along the trail from camp to the summit, on alternating sides.
   const flagAt = (() => {
     const seg = SPINE.slice(1).map(([x, z], i, a) => (i ? Math.hypot(x - a[i - 1][0], z - a[i - 1][1]) : 0)), total = seg.reduce((a, b) => a + b), n = LESSONS.length;
@@ -105,21 +106,22 @@ export function createValley(host, stick, cb) {
   const me = ranger(); scene.add(me);
   const pos = V3(CAMP.x + 0.6, 0, CAMP.z + 5.2); let vel = 0, heading = Math.PI; me.rotation.y = Math.PI;
   let pal = null, palKind = '', petV = 0, petPos = V3(pos.x + 1.2, 0, pos.z + 0.6);
-  let S = null, today = dayOf(), animals = [], spots = [], lanterns = [], cairns = [], marker = null, treeRef = null;
+  let S = null, today = dayOf(), animals = [], lanterns = [], cairns = [], marker = null, treeRef = null;
   const treeShown = [];
 
   /* ---------- sync with the app state ---------- */
-  function spotPlaces(e) {
-    const r = rng(e.seed), [a, b] = SPAN[e.region];
-    return e.done.map((_, i) => {
+  // Where Silas stops today: beside the trail, somewhere in the open part of the valley.
+  function silasPlace(e) {
+    const r = rng(e.seed), [a, b] = e.region ? SPAN[e.region] : [4, -13], things = [...S.trees, ...Object.values(F.wild).flat().flatMap(f => f.items)];
+    const open = (x, z) => things.every(t => (Math.abs(t.x - x - 0.8) > 2.6 || t.z < z - 2 || t.z > z + 5.5));
+    for (const strict of [1, 0])
       for (let k = 0; k < 40; k++) {
-        const z = lerp(a, b, (i + 0.25 + r() * 0.5) / 3);
+        const z = lerp(a, b, 0.2 + r() * 0.6);
         let sx = 0; for (let j = 0; j < SPINE.length - 1; j++) if (z <= SPINE[j][1] && z >= SPINE[j + 1][1]) sx = lerp(SPINE[j][0], SPINE[j + 1][0], (SPINE[j][1] - z) / (SPINE[j][1] - SPINE[j + 1][1]));
-        const x = clamp(sx + (r() < 0.5 ? -1 : 1) * (3.5 + r() * 6), -24, 24);
-        if (clear(x, z, 0.5)) return { x, z };
+        const x = clamp(sx + (r() < 0.5 ? -1 : 1) * (3.2 + r() * 2.5), -24, 24);
+        if (clear(x, z, 1.6) && (!strict || open(x, z))) return { x, z };
       }
       return { x: SPINE[4][0], z: (a + b) / 2 };
-    });
   }
   function setTreeSize(t, s) { F.trees[t.k].set(t.i, s * t.v); }
   function buildTrees() {
@@ -151,14 +153,10 @@ export function createValley(host, stick, cb) {
       animals.push({ id, o, star, home: [x, z], to: null, wait: Math.random() * 4, v: 0 });
     }
     animals.forEach(a => { a.star.visible = S.sightings[a.id]?.last !== today; });
-    const e = errandFor(S, today), key = e.day + e.kind + e.region;
-    if (spots.key !== key) {
-      spots.forEach(s => scene.remove(s.o)); const pl = spotPlaces(e);
-      spots = pl.map(p => { const o = ERRAND[e.kind](); o.position.set(p.x, heightAt(p.x, p.z), p.z); o.rotation.y = 0.4; const ring = new T.Mesh(new T.TorusGeometry(1.25, 0.05, 5, 32).rotateX(Math.PI / 2), glowMat('#ffd07a', 0.9)); ring.position.y = 0.3;
-        const ray = halo('#ffd07a', 1, 0.35); ray.scale.set(1.1, 15, 1); ray.position.y = 6; o.add(ring, ray); scene.add(o); return { ...p, o, ring, ray }; });
-      spots.key = key;
-    }
-    spots.forEach((s, i) => { s.o.userData.done(e.done[i]); s.ring.visible = s.ray.visible = !e.done[i] && !tour; });
+    const e = silasFor(S, today), key = S.createdAt + e.day + e.seed;
+    if (silasKey !== key) { silasKey = key; const p = silasPlace(e); silas.position.set(p.x, heightAt(p.x, p.z), p.z); silas.rotation.y = p.x > 0 ? -0.25 : 0.25; stand[0] = p.x; stand[1] = p.z; }
+    silasDue = !e.done && S.story.n > 0; silas.visible = S.story.n > 0; stand[2] = silas.visible ? 1.5 : 0; silas.userData.open(silasDue && !tour);
+    aloft.set(S.wants.filter(w => w.state === 'passed').length - (rising ? 1 : 0));
     shop.userData.open(!tour && S.learn.day !== today);
     flags.set(learned(S).sort((a, b) => (S.learn.done[a.id].first < S.learn.done[b.id].first ? -1 : 1)).map(l => TOPICS[l.topic].color));
     const waiting = S.wants.filter(w => w.state === 'waiting').length;
@@ -272,7 +270,7 @@ export function createValley(host, stick, cb) {
   /* ---------- what can be done here ---------- */
   let action = null, tour = null, busy = 0; const PLAYS = { trick: 'tricks', counter: 'counters', paper: 'papers', stone: 'stones' };
   // What the ranger was sent to do wins over whatever else is in reach, until it's done or the player steers.
-  const MEANS = { errand: 'spot', beacon: 'light', plant: 'plant', learn: 'learn', marker: null, fair: 'trick', harbour: 'counter', archive: 'paper', stone: 'stone' }; let asked = null;
+  const MEANS = { silas: 'silas', beacon: 'light', plant: 'plant', learn: 'learn', marker: null, fair: 'trick', harbour: 'counter', archive: 'paper', stone: 'stone' }; let asked = null;
   function findAction() {
     if (cine || !S) return null;
     const all = actions(); return all.find(a => a.kind === asked && !a.off) || all[0] || null;
@@ -284,7 +282,7 @@ export function createValley(host, stick, cb) {
     if (!tour) {
       const b = beacons(S).find(b => b.ready && near(BEACONS[b.i].x, BEACONS[b.i].z) < 5.5); if (b) out.push({ kind: 'light', id: b.i, label: `Light the ${BEACON_NAME[b.i].toLowerCase()}` });
       if (S.learn.day !== today && near(POST.x, POST.z) < 4.4) out.push({ kind: 'learn', id: 0, label: 'Hear today\'s story' });
-      const e = S.errand, i = spots.findIndex((s, i) => !e.done[i] && near(s.x, s.z) < 2.8); if (i >= 0) out.push({ kind: 'spot', id: i, label: `${ERRANDS[e.kind].verb} the ${ERRANDS[e.kind].one}` });
+      if (silasDue && near(silas.position.x, silas.position.z) < 4) out.push({ kind: 'silas', id: 0, label: 'Hear him out', name: 'Silas Quill' });
       const a = animals.find(a => a.star.visible && near(a.o.position.x, a.o.position.z) < (a.id === 'eagle' ? 10 : 5.5)); if (a) out.push({ kind: 'sight', id: a.id, label: `Record the ${SPECIES.find(s => s.id === a.id).name.toLowerCase()}` });
     }
     if (!tour) {
@@ -297,12 +295,12 @@ export function createValley(host, stick, cb) {
   function act() {
     const a = findAction(); if (!a || a.off || busy > 0) return;
     if (a.kind === 'learn') { route = null; asked = null; cb.learn(); return; }
+    if (a.kind === 'silas') { route = null; asked = null; cb.silas(); return; }
     if (a.kind in PLAYS) { route = null; asked = null; if (a.kind === 'stone') { const p = stonePlaces().find(q => q.id === a.id); burst(p.x, p.z, '#ffe9b0', 10); } cb.play(PLAYS[a.kind], a.id); emit(true); return; }
     busy = 0.55; me.userData.act(); route = null; asked = null;
     if (a.kind === 'plant') { const n = !tour && seedsLeft(S, today) > 5 ? 3 : 1, got = [];
       for (let i = 0; i < n; i++) { const p = plantSpot(got); if (!p) break; got.push({ x: +p.x.toFixed(2), z: +p.z.toFixed(2), k: kindFor(p.z, i) }); burst(p.x, p.z, '#b7e08a', 8); }
       cb.plant(got); }
-    if (a.kind === 'spot') { const s = spots[a.id]; burst(s.x, s.z, '#ffd27a'); cb.spot(a.id); }
     if (a.kind === 'sight') { const o = animals.find(x => x.id === a.id).o.position; burst(o.x, o.z, '#ffe9b0'); cb.sight(a.id); }
     if (a.kind === 'light') { cb.light(a.id); }
     emit(true);
@@ -328,6 +326,13 @@ export function createValley(host, stick, cb) {
     play([...s, { back: 1, d: 1.4 }], done, false);
   }
   function showFlag(i) { const p = flagAt[i]; if (!p) return; play([{ p: at(p.x + 2.4, Math.min(p.z + 7, 40), 3.4), l: V3(p.x, p.y + 1.7, p.z), d: 1.3 }, { hold: 1.5 }, { back: 1, d: 1.2 }]); burst(p.x, p.z, '#ffd27a', 24); }
+  // One lantern goes up from the ranger's hands to its place over the valley.
+  function showLantern(done) {
+    const n = S.wants.filter(w => w.state === 'passed').length, to = aloft.slot(n - 1), from = V3(pos.x + 0.5, pos.y + 1.7, pos.z - 0.6), o = wantLantern(); o.position.copy(from); o.scale.setScalar(1.2); scene.add(o); rising = { o, from, to, t: 0 }; aloft.set(n - 1); burst(from.x, from.z, '#ffd27a', 12);
+    const up = V3(lerp(from.x, to.x, 0.55), lerp(from.y, to.y, 0.55), lerp(from.z, to.z, 0.55));
+    play([{ p: V3(pos.x + 2.2, pos.y + 1.5, pos.z + 4.6), l: V3(pos.x, pos.y + 2.7, pos.z - 0.6), d: 1 }, { p: V3(pos.x + 1.6, pos.y + 1.2, pos.z + 6), l: up, d: 2.8 }, { hold: 2 }, { back: 1, d: 1.5 }], done);
+  }
+  function lift(dt) { const r = rising; r.t += dt; const k = clamp(r.t / 6.5), q = Math.pow(k, 2.2) * (1 + 0.6 * (1 - k)); r.o.scale.setScalar(1.2 + k * 2); r.o.position.lerpVectors(r.from, r.to, q); r.o.position.x += Math.sin(r.t * 1.3) * 0.5 * Math.sin(k * 3.14); if (k >= 1) { scene.remove(r.o); rising = null; aloft.set(S.wants.filter(w => w.state === 'passed').length); } }
   // A look at the three places past the pass, then back.
   function showPlaces(done) {
     play([{ p: V3(-52, 12, 30), l: V3(-86, 5, 8), d: 2 }, { hold: 1 }, { p: V3(-8, 13, 60), l: V3(4, -1, 98), d: 2.2 }, { hold: 1 }, { p: V3(63, 13, 15), l: V3(98, 5, 9), d: 2.2 }, { hold: 1 }, { back: 1, d: 1.8 }], done);
@@ -393,7 +398,7 @@ export function createValley(host, stick, cb) {
     treeShown.forEach(t => { if (t.s < t.to - 0.002) { t.s = Math.min(t.to, t.s + dt * 0.45); setTreeSize(t, t.s * (1 + Math.sin(clamp((t.to - t.s) * 6) * 3.1) * 0.08)); grew = true; } });
     if (grew && Math.random() < 0.05) greenGrass();
     beaconObj.forEach(b => b.userData.tick(clock)); base.tick(clock, glow); clouds.forEach(c => c.tick(clock, dt));
-    spots.forEach((s, i) => { s.o.userData.tick?.(clock); if (s.ring.visible) { const k = 1 + Math.sin(clock * 2.6 + i) * 0.08; s.ring.scale.set(k, 1, k); } });
+    if (silas.visible) silas.userData.tick(clock); aloft.tick(clock, glow); if (rising) lift(dt);
     if (marker) { const k = 1 + Math.sin(clock * 3) * 0.09; marker.children[0].scale.set(k, 1, k); if (Math.hypot(pos.x - marker.position.x, pos.z - marker.position.z) < 2.2) { const f = marker.userData.f; burst(marker.position.x, marker.position.z, '#ffd27a'); scene.remove(marker); marker = null; route = null; f(); } }
     lanterns.forEach((l, i) => l.position.set(CAMP.x - 7.6 + i * 1.5, heightAt(CAMP.x, CAMP.z) + 4.4 + Math.sin(clock * 0.8 + i * 1.7) * 0.25 + (i % 2) * 0.7, CAMP.z - 4.6 + Math.sin(i * 2) * 0.8));
     fireLight.intensity = (4 + glow * 22) * (0.9 + Math.sin(clock * 11) * 0.07);
@@ -418,12 +423,12 @@ export function createValley(host, stick, cb) {
   }
 
   return {
-    refresh, act, showBeacons, showLight, showFlag, showPlaces, scatter,
+    refresh, act, showBeacons, showLight, showFlag, showPlaces, showLantern, scatter, busy: () => !!cine,
     where: () => ({ x: pos.x, z: pos.z, yaw }),
     start() { if (!paused) return; paused = false; last = performance.now(); resize(); if (S) relight(); follow(); if (camPos.distanceTo(want.p) > 60) { camPos.copy(want.p); camLook.copy(want.l); } raf = requestAnimationFrame(frame); },
     stop() { paused = true; cancelAnimationFrame(raf); ptr = null; letGo(); keys.clear(); },
     setPad(px) { if (px !== pad) { pad = px; resize(); } },
-    setTour(t) { tour = t; if (S) for (const [k, o] of Object.entries(spots3)) for (const id in o.marks) o.marks[id].visible = !tour && openAt(S, SET_AT[k], id) > 0; if (S) shop.userData.open(!tour && S.learn.day !== today); if (S) spots.forEach((s, i) => { s.ring.visible = s.ray.visible = !S.errand.done[i] && !tour; }); emit(true); },
+    setTour(t) { tour = t; if (S) for (const [k, o] of Object.entries(spots3)) for (const id in o.marks) o.marks[id].visible = !tour && openAt(S, SET_AT[k], id) > 0; if (S) shop.userData.open(!tour && S.learn.day !== today); silas.userData.open(silasDue && !tour); emit(true); },
     // A ring to walk into, used by the first tour step.
     setMarker(f) {
       if (marker) scene.remove(marker); marker = new T.Group(); const x = 5.5, z = 13.5; marker.position.set(x, heightAt(x, z) + 0.25, z);
@@ -433,7 +438,7 @@ export function createValley(host, stick, cb) {
       if (cine) return;
       asked = where in MEANS ? MEANS[where] : 'sight';
       if (where === 'marker' && marker) goTo(marker.position.x, marker.position.z, 1);
-      if (where === 'errand') { const i = spots.map((s, i) => [i, S.errand.done[i] ? 1e9 : Math.hypot(s.x - pos.x, s.z - pos.z)]).sort((a, b) => a[1] - b[1])[0]; if (i[1] < 1e9) goTo(spots[i[0]].x, spots[i[0]].z, 2); }
+      if (where === 'silas') goTo(silas.position.x + 0.4, silas.position.z + 2.6, 1);
       if (PLACES[where]) { const near = STAND.filter(s => s.k === where).map(s => [s, (openAt(S, SET_AT[where], s.id) ? 0 : 500) + Math.hypot(s.x - pos.x, s.z - pos.z)]).sort((a, b) => a[1] - b[1])[0][0]; goTo(near.x, near.z, 1); }
       if (where === 'stone') { const q = stonePlaces().filter(p => !S.wide.stones[p.id] && p.z > north()).map(p => [p, Math.hypot(p.x - pos.x, p.z - pos.z)]).sort((a, b) => a[1] - b[1])[0]?.[0]; if (!q) return false; goTo(q.x, q.z + 1.6, 0.9); }
       if (where === 'camp') { asked = null; goTo(CAMP.x + 1, CAMP.z + 5.5, 1); }
@@ -445,6 +450,6 @@ export function createValley(host, stick, cb) {
     skip() { if (cine?.skip) { cine.i = cine.shots.length - 1; cine.t = 0; cine.from.copy(camPos); cine.fromL.copy(camLook); } },
     cheer() { burst(pos.x, pos.z, '#ffd27a', 24); },
     hour(h) { forceHour = h; relight(); },
-    debug: { pos, cam, step: (n = 1, dt = 0.05) => { for (let i = 0; i < n; i++) step(dt); renderer.render(scene, cam); }, info: () => renderer.info.render, turn(y, p = 0) { yaw = y; pitch = p; looked = 0; follow(); camPos.copy(want.p); camLook.copy(want.l); }, place(x, z, h = Math.PI) { pos.set(x, standAt(x, z), z); heading = h; me.rotation.y = h; petPos.set(x + 1.5, 0, z + 0.4); yaw = wrap(h + Math.PI); pitch = 0; follow(); camPos.copy(want.p); camLook.copy(want.l); }, view(p, l) { cine = { shots: [{ hold: 1e6 }], i: 0, t: 0, from: camPos, fromL: camLook }; camPos.set(...p); camLook.set(...l); }, free() { cine = null; }, spots: () => spots, tier: () => tier },
+    debug: { pos, cam, step: (n = 1, dt = 0.05) => { for (let i = 0; i < n; i++) step(dt); renderer.render(scene, cam); }, info: () => renderer.info.render, turn(y, p = 0) { yaw = y; pitch = p; looked = 0; follow(); camPos.copy(want.p); camLook.copy(want.l); }, place(x, z, h = Math.PI) { pos.set(x, standAt(x, z), z); heading = h; me.rotation.y = h; petPos.set(x + 1.5, 0, z + 0.4); yaw = wrap(h + Math.PI); pitch = 0; follow(); camPos.copy(want.p); camLook.copy(want.l); }, view(p, l) { cine = { shots: [{ hold: 1e6 }], i: 0, t: 0, from: camPos, fromL: camLook }; camPos.set(...p); camLook.set(...l); }, free() { cine = null; }, silas: () => silas, tier: () => tier },
   };
 }

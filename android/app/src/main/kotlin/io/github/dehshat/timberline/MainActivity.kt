@@ -2,6 +2,7 @@ package io.github.dehshat.timberline
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.content.ClipboardManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
@@ -29,6 +30,8 @@ import androidx.webkit.WebViewAssetLoader
 import org.json.JSONObject
 import java.io.ByteArrayInputStream
 import java.util.concurrent.Executors
+import java.util.concurrent.FutureTask
+import java.util.concurrent.TimeUnit
 
 /**
  * Hosts the Timberline web app from bundled assets. The app never touches the network:
@@ -49,6 +52,8 @@ class MainActivity : ComponentActivity() {
 
     @Volatile
     private var sharedText: String? = null
+    @Volatile
+    private var pendingAction: String? = null
     private var pendingSave: String? = null
 
     private val assetLoader by lazy {
@@ -80,7 +85,8 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
         )
         super.onCreate(savedInstanceState)
-        handleIntent(intent)
+        if (savedInstanceState == null) handleIntent(intent) // a rebuilt screen has already dealt with it
+        io.execute { Shortcuts.publish(applicationContext) }
 
         WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG)
         web = WebView(this).apply {
@@ -175,8 +181,12 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleIntent(intent: Intent?) {
-        if (intent?.action == Intent.ACTION_SEND && intent.type?.startsWith("text/") == true) {
-            sharedText = intent.getStringExtra(Intent.EXTRA_TEXT)?.take(2000)
+        if (intent == null || intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        when (intent.action) {
+            Intent.ACTION_SEND -> if (intent.type?.startsWith("text/") == true) sharedText = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()?.take(2000)
+            Intent.ACTION_PROCESS_TEXT -> sharedText = intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)?.toString()?.take(2000)
+            Shortcuts.CHECK -> pendingAction = "check"
+            Shortcuts.LOG -> pendingAction = "log"
         }
     }
 
@@ -186,6 +196,22 @@ class MainActivity : ComponentActivity() {
         val t = sharedText
         sharedText = null
         return t ?: ""
+    }
+
+    fun takeAction(): String {
+        val a = pendingAction
+        pendingAction = null
+        return a ?: ""
+    }
+
+    // The bridge runs on its own thread and the clipboard wants the main one.
+    fun readClipboard(): String {
+        val read = FutureTask {
+            val clip = getSystemService(ClipboardManager::class.java)?.primaryClip
+            if (clip == null || clip.itemCount == 0) "" else clip.getItemAt(0).coerceToText(this).toString().take(2000)
+        }
+        runOnUiThread(read)
+        return runCatching { read.get(2, TimeUnit.SECONDS) }.getOrDefault("")
     }
 
     fun onFirstPaint() = runOnUiThread {

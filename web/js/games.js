@@ -8,7 +8,9 @@ import { bestFor, DESK } from './counters.js';
 import { STALL } from './tricks.js';
 import { SHELF } from './papers.js';
 import { SETS, finishItem, itemById, nextAt, openAt } from './wide.js';
-import { filled } from './voice.js';
+import { filled, silasGone } from './voice.js';
+import { heardSilas, silasFor } from './game.js';
+import { CAMP } from './rules.js';
 import { play as sfx } from './sound.js';
 import { portraits } from './world/portrait.js';
 import { esc, hashStr } from './util.js';
@@ -23,21 +25,31 @@ const FIRST = {
   papers: 'These are real documents. The summaries are ours, and short.',
 };
 
-export const openGame = (set, id) => { const it = itemById(set, id) || nextAt(app.S, set, id); if (it) return PLAY[set](it); };
+let cart = false; // true while the game on screen is the one Silas brought today
+export const openGame = (set, id) => { cart = false; const it = itemById(set, id) || nextAt(app.S, set, id); if (it) return PLAY[set](it); };
+export const openSilas = () => { const s = silasFor(app.S), it = itemById(s.set, s.id); cart = !s.done; return PLAY[s.set](it); };
+const PATTER = {
+  tags: 'Silas turns a price tag round so you can read it.', clock: 'Silas taps his watch, and shows you this.', till: 'Silas has it all written up. You only need to pay.',
+  free: 'Silas says this one is practically a present.', crowd: 'Silas says everybody down the valley has one.', wire: 'Silas holds out a phone. This came in this morning, and he wants to know what you make of it.',
+};
 const intro = set => (Object.keys(app.S.wide[set]).length ? '' : `<p class="mut sm" style="margin-top:12px">${FIRST[set]}</p>`);
 
 // Saves the result, then offers the next one at the same stall, desk or shelf.
 function wrapUp(K, set, it, ok) {
   const r = finishItem(app.S, set, it.id, ok); app.commit(); sfx(r.fresh ? 'beacon' : 'save');
+  if (cart) {
+    cart = false; const h = heardSilas(app.S); app.commit();
+    return { line: r.fresh ? MARK[set](r.count) : 'You\'d seen this one before, and he knew it.', btns: [['Done', () => { const valley = app.tab === 'valley'; closeLesson(); if (valley && h) app.say(silasGone(h.upgraded ? CAMP[h.upgraded - 1].name : '')); }, 'btn']] };
+  }
   const key = it[SETS[set].by], left = openAt(app.S, set, key), leave = () => { const valley = app.tab === 'valley'; closeLesson(); if (r.fresh && valley) app.say(filled(set, r)); };
   return { line: r.fresh ? MARK[set](r.count) : 'You\'ve played this one before. Its light is already on.', btns: [...(left ? [[set === 'counters' ? 'Next customer' : set === 'papers' ? 'Next paper on this shelf' : 'Next offer at this stall', () => openGame(set, key), 'btn']] : []), [left ? 'Done for now' : `${GROUP[set][key].name}: all done`, leave, left ? 'btn alt' : 'btn']] };
 }
 
 /* ---------- the Fair: find the line that does the work ---------- */
 async function trick(T) {
-  const K = await openShell({ topic: 'fair', label: 'An offer', leave: 'Leave the stall', pips: 3, stage: false }); if (!K) return;
+  const K = await openShell({ topic: 'fair', label: 'An offer', leave: cart ? 'Walk away' : 'Leave the stall', pips: 3, stage: false }); if (!K) return;
   const { m, top, panel, show, stepTo } = K; let tries = 0, over = false;
-  top.innerHTML = `<div class="offer"><p class="offer-at" style="background:${STALL[T.stall].color}">${STALL[T.stall].name}</p>${pic(`goods:${T.stall}`, 'offer-pic')}${T.lines(m).map(([k, t], i) => `<button class="ol ol-${k}" data-l="${i}">${k === 'chk' ? icon('check') : ''}<span>${esc(t)}</span></button>`).join('')}</div>`;
+  top.innerHTML = `<div class="offer"><p class="offer-at" style="background:${STALL[T.stall].color}">${cart ? 'From the cart of Silas Quill' : STALL[T.stall].name}</p>${pic(`goods:${T.stall}`, 'offer-pic')}${T.lines(m).map(([k, t], i) => `<button class="ol ol-${k}" data-l="${i}">${k === 'chk' ? icon('check') : ''}<span>${esc(t)}</span></button>`).join('')}</div>`;
   const lines = $$('[data-l]', top);
   const pick = i => {
     if (over) return; const right = i === null ? !T.hit.length : T.hit.includes(i);
@@ -46,7 +58,7 @@ async function trick(T) {
   };
   lines.forEach((b, i) => { b.onclick = () => pick(i); });
   stepTo(0, true);
-  show(`<p class="ls-q">${val(T.say, m)}</p><p id="gsay" class="mut" style="margin-top:8px">Tap the line that's working on you. Some offers have nothing to hide.</p>${intro('tricks')}`, [['This offer is fair', () => pick(null), 'btn alt']]);
+  show(`${cart ? `<p class="mut" style="margin-bottom:6px">${PATTER[T.stall]}</p>` : ''}<p class="ls-q">${val(T.say, m)}</p><p id="gsay" class="mut" style="margin-top:8px">Tap the line that's working on you. Some offers have nothing to hide.</p>${intro('tricks')}`, [['This offer is fair', () => pick(null), 'btn alt']]);
   const reveal = (first, right) => {
     stepTo(1, false); sfx(right ? 'spot' : 'tap'); const fair = !T.hit.length;
     show(`<p class="mut">${fair ? (right ? 'Nothing hidden. You read it right.' : 'This one was honest, start to finish.') : first ? 'You found it first time. It\'s called' : right ? 'That\'s the one. It\'s called' : 'It was the marked line. It\'s called'}</p><p class="ls-name">${T.name}</p>
@@ -70,7 +82,7 @@ async function counter(C) {
   const pl = () => { const o = C.out(v); return [[C.kinds[0], `They hear, ${o.say}`, 0.12 + o.hear / hi.hear * 0.88, heard(o)], [C.kinds[1], o.get ? 'They end up with' : o.crowd ? 'They pay between them' : 'They pay in all', 0.12 + o.pay / hi.pay * 0.88, m(o.pay)], [C.kinds[2], 'You keep', Math.max(0, o.keep / hi.keep), m(o.keep)]]; };
   const slider = ([k, l, min, max, step], f) => `<div class="ls-sl"><label for="g-${k}"><span>${l}</span><output class="n" id="o-${k}">${f}</output></label><input type="range" id="g-${k}" min="${min}" max="${max}" step="${step}" value="${v[k]}"></div>`;
   plots(pl()); stepTo(0);
-  next(`<h1>${C.t}</h1><p>${C.story(m)}</p>${intro('counters')}`, () => serve(0), 'Open the counter');
+  next(`${cart ? '<p class="mut" style="margin-bottom:6px">Silas has somewhere to be. You\'re minding a counter for him.</p>' : ''}<h1>${C.t}</h1><p>${C.story(m)}</p>${intro('counters')}`, () => serve(0), 'Open the counter');
   function serve(i, tries = 0, why = '') {
     if (i >= C.who.length) return tell(); const W = C.who[i]; stepTo(i + 1, false); K.el.dataset.wide = 'duo';
     show(`<div class="who">${pic(`who:${hashStr(C.id + i) % 40}${/crowd|regulars/.test(W.n) ? ':3' : ''}`, 'who-pic')}<p class="ls-q"><span class="mut">${W.n}</span><br>${W.say(m)}</p></div><p class="gs-no" role="status" ${why ? '' : 'hidden'}>${why}</p>${C.lv.map(L => slider(L, L[6](v[L[0]], m))).join('')}`, [['Make the offer', () => {

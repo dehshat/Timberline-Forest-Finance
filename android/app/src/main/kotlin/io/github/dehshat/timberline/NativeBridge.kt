@@ -35,6 +35,14 @@ class NativeBridge(private val activity: MainActivity) {
     @JavascriptInterface
     fun consumeSharedText(): String = activity.takeSharedText()
 
+    /** "check" or "log" when a shortcut or the widget opened the app, once. */
+    @JavascriptInterface
+    fun consumeAction(): String = activity.takeAction()
+
+    /** Only called when the person taps Paste. */
+    @JavascriptInterface
+    fun readClipboard(): String = activity.readClipboard()
+
     @JavascriptInterface
     fun exitApp() = activity.runOnUiThread { activity.finish() }
 

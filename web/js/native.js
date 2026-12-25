@@ -46,6 +46,13 @@ export function consumeSharedText() {
   try { return N()?.consumeSharedText?.() || ''; } catch (e) { return ''; }
 }
 
+// Only ever called from a tap on Paste.
+export async function readClip() {
+  try { if (N()?.readClipboard) return N().readClipboard() || ''; return (await navigator.clipboard.readText()) || ''; } catch (e) { return ''; }
+}
+// 'check' or 'log' when the app was opened from a shortcut or the widget, once.
+export function consumeAction() { try { return N()?.consumeAction?.() || ''; } catch (e) { return ''; } }
+
 export function exitApp() { try { N()?.exitApp?.(); } catch (e) { /* ignore */ } }
 export function appVersion() { try { return N()?.appVersion?.() || 'web'; } catch (e) { return 'web'; } }
 

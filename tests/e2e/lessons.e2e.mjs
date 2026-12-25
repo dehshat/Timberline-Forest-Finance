@@ -5,13 +5,13 @@ let app; before(async () => { app = await start(); }); after(() => app?.stop());
 const S = p => p.evaluate(() => JSON.parse(localStorage['timberline.v7']));
 
 test('the walk to the trading post opens the story, and finishing raises a flag', async () => {
-  const p = await app.page({ seed: seeded }); await p.click('[data-step=learn]');
+  const p = await app.page({ seed: seeded }); await p.evaluate(() => tl.learn());
   for (let i = 0; i < 20 && !(await p.isVisible('#lesson')); i++) await walk(p, 20);
   await p.waitForSelector('text=The pine that drops cones'); assert.equal(await p.locator('text=Compounding').count(), 0, 'no name before playing');
   await p.waitForSelector('.ls-cv canvas'); await p.click('text=Play'); for (let i = 0; i < 8; i++) await p.click('text=Plant the cones');
   await p.waitForSelector('.ls-name >> text=Compounding'); assert.match(await p.textContent('.ls-told'), /₹42,998/); await p.click('text=Continue');
   await p.click('text=Mine'); assert.ok(await p.isVisible('text=Not quite.')); await p.click('#lc'); await p.click('text=Raise the flag');
-  assert.equal(await p.isVisible('#lesson'), false); assert.match(await p.textContent('[data-step=learn]'), /Done/); await p.waitForSelector('#radio'); assert.match(await p.textContent('#radio'), /Flag's up for compounding/i);
+  assert.equal(await p.isVisible('#lesson'), false); assert.equal((await S(p)).learn.id, 'compound'); await p.waitForSelector('#radio'); assert.match(await p.textContent('#radio'), /Flag's up for compounding/i);
   const s = await S(p); assert.equal(Object.keys(s.learn.done).length, 1); await p.click('[data-tab=journal]'); await p.click('[data-n=compound]'); await p.waitForSelector('text=Play it again'); assert.deepEqual(p.problems, []);
 });
 test('leaving a lesson keeps it for later, and Android back closes it', async () => {

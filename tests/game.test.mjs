@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { state, spend, put, at } from './helpers.mjs';
 import * as game from '../web/js/game.js';
 import { addWant, newGoal } from '../web/js/store.js';
+import { PULL_OF } from '../web/js/check.js';
+import { finishItem, itemById } from '../web/js/wide.js';
 import { CAMP, SPECIES } from '../web/js/rules.js';
 import { addDays, dayOf } from '../web/js/util.js';
 
@@ -46,16 +48,21 @@ test('wildlife needs both trees and an open region', () => {
 });
 test('a species is recorded once a day', () => { const S = state(); assert.equal(game.sight(S, 'fox', D1).first, true); assert.equal(game.sight(S, 'fox', D1).repeat, true); game.sight(S, 'fox', D2); assert.equal(S.sightings.fox.n, 2); });
 
-test('the errand is stable for a day, pays once and builds the camp', () => {
-  const S = state(), e = game.errandFor(S, D1); assert.equal(game.errandFor(S, D1), e); assert.notEqual(e.kind, 'ember');
-  S.errands = CAMP[1].need - 1; game.doSpot(S, 0); game.doSpot(S, 1); assert.equal(game.doSpot(S, 1), null);
-  const r = game.doSpot(S, 2); assert.equal(r.finished, true); assert.equal(r.upgraded, 2); assert.equal(S.errands, CAMP[1].need);
-  assert.equal(game.errandFor(S, D2).done.some(Boolean), false);
+test('Silas brings one thing a day, and hearing him out builds the camp', () => {
+  const S = state(), s = game.silasFor(S, D1); assert.equal(game.silasFor(S, D1), s); assert.equal(s.set, 'tricks'); assert.equal(s.region, 0);
+  S.errands = CAMP[1].need - 1; assert.equal(game.heardSilas(S, D1).upgraded, 2); assert.equal(game.heardSilas(S, D1), null); assert.equal(S.errands, CAMP[1].need); assert.equal(game.silasFor(S, D2).done, false);
 });
-test('a day over the line leaves smoulders the next morning', () => { const S = state(); spend(S, D1, 900); assert.equal(game.errandFor(S, D2).kind, 'ember'); assert.notEqual(game.errandFor(S, '2026-06-03').kind, 'ember'); });
+test('forty days with Silas bring forty different things, a counter every fourth, and then he keeps coming', () => {
+  const S = state(), seen = []; for (let i = 0; i < 44; i++) { const d = addDays(D1, i), s = game.silasFor(S, d); seen.push(s.set + s.id); if (i < 3) assert.ok(itemById(s.set, s.id).hit.length, 'the first few have something to find'); if (i < 40 && i % 4 === 3) assert.equal(s.set, 'counters'); finishItem(S, s.set, s.id, true, d); game.heardSilas(S, d); }
+  assert.equal(new Set(seen.slice(0, 40)).size, 40); assert.equal(S.errands, 44);
+});
+test('what usually works on you comes up sooner', () => {
+  const S = state(); S.errands = 5; for (let i = 0; i < 3; i++) addWant(S, { name: 'x', amount: 5, days: 1, pull: 'ends' }); let n = 0; for (let i = 0; i < 60; i++) if (PULL_OF[game.silasFor(S, addDays(D1, i)).id] === 'ends') n++;
+  assert.ok(n > 20, String(n));
+});
 test('letting a want go earns a seed', () => { const S = state(dayOf()); const w = addWant(S, { name: 'Shoes', amount: 900, days: 3 }); assert.equal(w.until, addDays(dayOf(), 3)); w.state = 'passed'; w.doneDay = dayOf(); assert.equal(game.seedsEarned(S), 1); });
-test('the day is done when all four steps are', () => {
-  const S = state(); assert.equal(game.today(S, D1).all, false); spend(S, D1, 5); assert.equal(game.today(S, D1).plant, false);
-  plant(S, 1); S.errand.done.fill(true); assert.equal(game.today(S, D1).all, false); game.finishLesson(S, game.lessonFor(S, D1).id, true, D1); assert.equal(game.today(S, D1).all, true);
+test('the day is done when every part is', () => {
+  const S = state(); S.story.n = 12; assert.equal(game.today(S, D1).all, false); spend(S, D1, 5); assert.deepEqual(game.today(S, D1).parts.map(p => p[1]), [false, false, false]);
+  plant(S, 1); game.heardSilas(S, D1); assert.equal(game.today(S, D1).all, false); game.finishLesson(S, game.lessonFor(S, D1).id, true, D1); assert.equal(game.today(S, D1).all, true);
   assert.equal(at(D1) > 0, true);
 });

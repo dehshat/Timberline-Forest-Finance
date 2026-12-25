@@ -5,6 +5,8 @@ import { readFileSync } from 'node:fs';
 import { state, spend, put } from './helpers.mjs';
 import * as voice from '../web/js/voice.js';
 import { lightBeacon } from '../web/js/game.js';
+import { addWant } from '../web/js/store.js';
+import { CAMP } from '../web/js/rules.js';
 import { addDays } from '../web/js/util.js';
 
 const lines = () => {
@@ -17,6 +19,8 @@ const lines = () => {
   out.push(voice.afterLog(S, put(S, '2026-06-09', 100), '2026-06-09'), voice.afterLog(S, put(S, '2026-06-09', 3000), '2026-06-09'), voice.morning(S, '2026-06-10')); lightBeacon(S, 0);
   out.push(voice.afterLog(S, put(S, '2026-06-10', 9000), '2026-06-10'), voice.afterLog(S, spend(S, '2026-06-02', 1), '2026-06-10'));
   out.push(voice.raised('A bond', 1, 42), voice.raised('Mr Market', 9, 42), voice.raised('A bond', 42, 42));
+  for (const [n, days] of [[1, 5], [2, 5], [3, 1], [4, 900]]) { while (S.wants.length < n) addWant(S, { name: 'x', amount: 1499, days: 0 }).state = 'passed'; out.push(voice.left(S, { id: 'a' + n, amount: 1499 }, days), voice.left(S, { id: 'b' + n, amount: 1499 }, days)); }
+  out.push(voice.silasGone(''), ...CAMP.slice(1).map(c => voice.silasGone(c.name)));
   return out;
 };
 test('every dispatch keeps to the voice', () => {
@@ -28,5 +32,5 @@ test('every dispatch keeps to the voice', () => {
 });
 test('the stamp format', () => assert.equal(voice.stamp(new Date(2026, 0, 1, 6, 5)), 'CH-04 // 06:05'));
 test('no emoji or exclamation marks in interface copy', () => {
-  for (const f of ['sheets', 'screens', 'firstrun', 'main', 'rules', 'lesson', 'lessons', 'shell', 'games', 'around', 'wide', 'tricks', 'counters', 'papers', 'stones']) { const t = readFileSync(new URL(`../web/js/${f}.js`, import.meta.url), 'utf8'); assert.doesNotMatch(t, /\p{Extended_Pictographic}/u, f); assert.doesNotMatch(t, /[a-z]!['"<`]/, f); }
+  for (const f of ['sheets', 'screens', 'firstrun', 'main', 'rules', 'lesson', 'lessons', 'shell', 'games', 'around', 'wide', 'tricks', 'counters', 'papers', 'stones', 'check', 'offer', 'story', 'tale']) { const t = readFileSync(new URL(`../web/js/${f}.js`, import.meta.url), 'utf8'); assert.doesNotMatch(t, /\p{Extended_Pictographic}/u, f); assert.doesNotMatch(t, /[a-z]!['"<`]/, f); assert.doesNotMatch(t, /\u2014/, f); }
 });

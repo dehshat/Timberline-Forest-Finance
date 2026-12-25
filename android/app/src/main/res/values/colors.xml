@@ -1,4 +1,6 @@
 <resources>
     <color name="night">#FF17302B</color>
     <color name="amber">#FFEB9A45</color>
+    <color name="pine">#FF23463E</color>
+    <color name="fog">#FFE6EDE8</color>
 </resources>
