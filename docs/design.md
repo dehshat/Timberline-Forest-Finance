@@ -1,6 +1,16 @@
 # Timberline v7 design
 
-Timberline helps one person reach one real savings goal. The goal is a mountain with four beacons on it. Light the last beacon and the money is saved. On the way up, each day teaches one idea about money by letting you play it.
+Timberline is the place you go before you buy something. It shows what an offer is doing to you and what the price costs in days of your goal. Behind that is one real savings goal: a mountain with four beacons on it. Light the last one and the money is saved.
+
+## Why someone opens it
+
+Version 5 had plenty to do and no clear reason to open it on a given day. Logging is a chore that pays off later. A price in front of you is a question you want answered now, and it comes up several times a week. So checking a price is the centre button, and the first thing the first run teaches.
+
+Three rules keep it honest:
+
+- It reads words. It never claims to know a product, a fair price or whether a seller is honest.
+- Buying is a normal answer. It gets logged with no comment.
+- An offer with no tricks in it says so.
 
 ## Why v7
 
@@ -15,7 +25,8 @@ Each thing you do has one result.
 | **Save** toward the goal | At 25, 50, 75 and 100% a beacon is ready to light. Lighting one clears the cloud from the next part of the mountain. |
 | **Log** your day | You get seeds. Planted seeds become trees, and trees bring the wildlife back. |
 | **Learn** one idea | A flag in the topic's colour goes up beside the trail, from camp to the summit. |
-| **Explore** on the daily errand | The camp grows from a tent to a watchtower. |
+| **Check** a price and leave the thing | A lantern goes up over the valley. |
+| **Hear out** Silas | The camp grows from a tent to a watchtower. |
 | **Play** an offer, a counter or a paper | One light comes on at the Fair, the pier or the Archive. |
 
 Seeds are worked out from the ledger, so they can't be farmed:
@@ -27,12 +38,27 @@ Seeds are worked out from the ledger, so they can't be farmed:
 
 ## A visit: about five minutes
 
-1. **Log** the day from the + button.
-2. **Learn**: walk to the trading post and play the day's story, about three minutes.
-3. **Plant** the seeds anywhere open.
-4. **Run the errand**: three spots to reach. A day over the line leaves smoulders to stamp out, which is the whole penalty.
+One button in the dock holds the next step, and nothing else on the screen asks for anything. In order: a beacon that's ready, log the day, plant the seeds, Silas, a first price check, today's story, a wait-list item that's due.
 
-When all four are ticked the app says the day is done and offers to close. There are no streaks, timers or daily-loss mechanics.
+When they're finished the app says the day is done and offers to close. There are no streaks, timers or daily-loss mechanics.
+
+## Checking a price
+
+Text comes from typing, Paste, a share, or the text selection menu. `check.js` reads it on the phone with 21 phrase rules plus one for prices like 1,499.
+
+- **The price** is the one that will be paid. An old price or MRP is kept apart. A monthly price is multiplied by its months, or by 12.
+- **The tag** turns over from the price to days of the goal. Under it are days of spending money and, if pay has been entered, hours of work.
+- **The tricks** are highlighted in the text, one explained at a time, each with something to do about it.
+- **Scam wording** gets its own answer: don't pay, and ask the company through its own app or number. No price is weighed.
+- **Then** leave it, wait 3 days, or buy it.
+
+Leaving it adds the thing to the let-go list, which earns the usual seed, and sends a lantern up. The journal adds up what was left behind. A bank or UPI message shared to the app still opens the log.
+
+## Silas and the story
+
+Silas Quill stands on the trail with a cart and something new each day. It's one of the Fair's offers, or every fourth visit a Harbour counter with the player behind it. The kinds that usually work on this person come up more often. The first three always have a trick in them. Hearing him out is all it takes.
+
+The story has twelve parts. Each has a goal and a scene of two to four lines between Silas and the Lookout. The first four can happen in one sitting and introduce one thing each: log and plant, Silas, checking, learning. After that there's at most one a day. Older saves start at the first part they haven't already met.
 
 ## Lessons
 
@@ -53,7 +79,7 @@ The numbers are made up and the first lesson says so. Lessons explain how things
 
 ## The far places
 
-Optional and never due. Nothing there changes the ledger, the seeds or the day's four steps. The only reward is a light, and what you learned.
+Optional and never due. Nothing there changes the ledger, the seeds or the day's steps. The only reward is a light, and what you learned.
 
 **The Fair: 30 offers, six stalls.** An offer card is on the table. Tap the line that's working on you, or say the offer is fair. Some are. Then the trick gets its name, why it sells you things, what the seller gets, and what to do next time. You can note that a trick has worked on you before. Those, and the reasons noted on the wait list, make up "What usually sells to you" on the Goals page.
 
@@ -87,17 +113,19 @@ Without WebGL every game and stone can be opened from the journal.
 
 ## First run (required)
 
-Setup asks for the goal, monthly spending and a companion. The tour then runs inside the valley and can't be skipped: walk to the marker, log something, plant the seed, see the four beacons, see the three far places, see the day's four steps. People who already had the smaller valley get one sheet about what changed, once. It resumes where it stopped if the app closes. It can be replayed from Settings.
+It opens with a lamp for sale and asks which line is doing the selling. The answer is the made-up old price, so the first minute shows what the app is for. Then the goal, monthly spending and a companion. A three-step tour in the valley can't be skipped: walk to the marker, log something, plant the seed. The story brings in the rest. It resumes where it stopped if the app closes, and can be replayed from Settings. People updating from an older version get one sheet about what changed, once.
 
 ## Screens
 
-- **Valley**: full-screen world, goal strip on top, today's line and steps at the bottom.
+- **Valley**: full-screen world, goal strip on top, today's line, the next step and the story's goal at the bottom.
 - **Money**: month against budget, categories, fastest lever, all entries with edit and delete.
 - **Goals**: active goal with beacons and pace, other goals, wait list, what usually sells to you.
 - **Map**: opened from the compass.
 - **Lesson**: full screen, 3D table on top and the talk underneath. Bars replace the table without WebGL.
-- **Journal**: field notes from lessons, shelves for the far places, wildlife, camp, finished goals, settings.
-- **+** in the tab bar logs from anywhere.
+- **Journal**: the story, lanterns, tricks caught, field notes from lessons, shelves for the far places, wildlife, camp, finished goals, settings.
+- **Check**: the centre button. Full screen, with a paper tag on top.
+- Logging is in the dock and on the Money page.
+- On Android: "Check in Timberline" in the text selection and share menus, two launcher shortcuts, and a two-button widget that never shows an amount.
 
 ## Visual system
 
@@ -111,6 +139,7 @@ Setup asks for the goal, monthly spending and a companion. The tour then runs in
 - `web/js/money.js`, `game.js`, `store.js`, `lessons.js`, `parse.js`, `voice.js` are pure and unit-tested.
 - `web/js/world/` is the 3D valley on a vendored Three.js (r178, MIT). It reads state and reports events. It never touches the ledger.
 - `web/js/world/atlas.js` is pure geography: places, trails, routes, walkable ground and stones. The valley, the map and the tests all read it.
+- `web/js/check.js` reads an offer and `story.js` holds the twelve parts. Both are pure. `offer.js` and `tale.js` show them.
 - `web/js/shell.js` is the full-screen frame for lessons and games. `games.js` plays tricks, counters and papers from their data. `wide.js` keeps progress in `S.wide`.
 - `web/js/lesson.js` plays a lesson from its data. `world/stage.js` draws the table with its own renderer and is thrown away afterwards.
 - `android/` is a Kotlin WebView shell with no INTERNET permission. The ledger is a file encrypted with an Android Keystore key.

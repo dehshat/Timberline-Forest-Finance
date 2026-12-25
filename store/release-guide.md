@@ -25,6 +25,8 @@ Every bundle you upload must be signed with the same upload key.
 - Store both somewhere you won't lose, such as a password manager or a private cloud folder. Never commit them to the repo; `.gitignore` already blocks `*.jks` and `keystore.properties`.
 - If you lose the key, the app isn't lost. Google holds the real app signing key, and you can ask for an upload key reset from the app signing page in Play Console.
 
+Before you upload, try these on a real phone: walk around the valley for a few minutes, check a price, select text in another app and choose "Check in Timberline", add the widget, and export then import a backup. The automated tests run in a desktop browser and can't tell you how smooth it is on your phone.
+
 ## 3. Create the developer account
 
 1. Sign up at play.google.com/console. There is a one-time US$25 registration fee and an identity check.
@@ -32,7 +34,7 @@ Every bundle you upload must be signed with the same upload key.
 
 ## 4. Create the app
 
-1. Create app: name "Timberline: Savings Goals", default language English, App, Free.
+1. Create app: name "Timberline: Stop Impulse Buys", default language English, App, Free.
 2. Fill in everything under Policy and programs > App content using `data-safety.md`.
 3. Host the privacy policy and paste its URL. Free options: a Google Sites page, GitHub Pages if the repository is public, or a public link to the policy page shared from Claude.
 4. Fill in the store listing from `listing.md` and upload the files in `graphics/` and `screenshots/`.

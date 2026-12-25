@@ -330,7 +330,8 @@ export function createValley(host, stick, cb) {
   function showLantern(done) {
     const n = S.wants.filter(w => w.state === 'passed').length, to = aloft.slot(n - 1), from = V3(pos.x + 0.5, pos.y + 1.7, pos.z - 0.6), o = wantLantern(); o.position.copy(from); o.scale.setScalar(1.2); scene.add(o); rising = { o, from, to, t: 0 }; aloft.set(n - 1); burst(from.x, from.z, '#ffd27a', 12);
     const up = V3(lerp(from.x, to.x, 0.55), lerp(from.y, to.y, 0.55), lerp(from.z, to.z, 0.55));
-    play([{ p: V3(pos.x + 2.2, pos.y + 1.5, pos.z + 4.6), l: V3(pos.x, pos.y + 2.7, pos.z - 0.6), d: 1 }, { p: V3(pos.x + 1.6, pos.y + 1.2, pos.z + 6), l: up, d: 2.8 }, { hold: 2 }, { back: 1, d: 1.5 }], done);
+    const sd = [...BIG, ...base.colliders().map(([x, z, r]) => [x + CAMP.x, z + CAMP.z, r])].some(([x, z, r]) => r > 1.5 && x > pos.x && Math.hypot(x - pos.x, z - pos.z) < r + 9) ? -1 : 1; // film from the side with nothing in the way
+    play([{ p: V3(pos.x + 2.2 * sd, pos.y + 1.5, pos.z + 4.6), l: V3(pos.x, pos.y + 2.7, pos.z - 0.6), d: 1 }, { p: V3(pos.x + 2.6 * sd, pos.y + 2.4, pos.z + 6), l: up, d: 2.8 }, { hold: 2 }, { back: 1, d: 1.5 }], done);
   }
   function lift(dt) { const r = rising; r.t += dt; const k = clamp(r.t / 6.5), q = Math.pow(k, 2.2) * (1 + 0.6 * (1 - k)); r.o.scale.setScalar(1.2 + k * 2); r.o.position.lerpVectors(r.from, r.to, q); r.o.position.x += Math.sin(r.t * 1.3) * 0.5 * Math.sin(k * 3.14); if (k >= 1) { scene.remove(r.o); rising = null; aloft.set(S.wants.filter(w => w.state === 'passed').length); } }
   // A look at the three places past the pass, then back.

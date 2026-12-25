@@ -1,6 +1,6 @@
 # Play Console answers: App content
 
-Answers for the forms under Policy and programs > App content. They match the 5.0.0 build: package io.github.dehshat.timberline.trail, no INTERNET permission, permissions POST_NOTIFICATIONS and RECEIVE_BOOT_COMPLETED only.
+Answers for the forms under Policy and programs > App content. They match the 6.0.0 build: package io.github.dehshat.timberline.trail, no INTERNET permission, permissions POST_NOTIFICATIONS and RECEIVE_BOOT_COMPLETED only.
 
 ## Data safety
 
@@ -57,3 +57,5 @@ Timberline is a personal budgeting tool. It does not offer banking, loans, payme
 | RECEIVE_BOOT_COMPLETED | Puts the reminder back on schedule after the phone restarts. |
 
 The reminder uses an inexact alarm, so no exact alarm declaration is needed.
+
+The text selection entry, launcher shortcuts and home screen widget need no permission. The clipboard is read only when Paste is tapped, and the text is never sent anywhere. None of this changes the Data safety answers.

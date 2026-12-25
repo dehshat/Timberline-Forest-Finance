@@ -23,6 +23,11 @@ export const TREE_GEO = {
     part(G.ball(1.1), ['#3f7a4c', '#84b85c'], [0, 2.55, 0], [0, 0, 0], [1.1, 0.85, 1.1], 0.24), part(G.ball(0.7), ['#3b7349', '#9ac468'], [0.75, 2.2, 0.3], [0, 1, 0], 1, 0.2),
     ...Array.from({ length: 9 }, (_, i) => part(G.ball(0.12, 0), '#e2603e', [Math.cos(i * 2.4) * 1.05, 2.05 + (i % 3) * 0.38, Math.sin(i * 2.4) * 1.05]))]),
 };
+// The hundreds of trees on the valley walls are never seen up close, so they're built from under half the triangles.
+const FAR_GEO = {
+  pine: merge([part(new T.CylinderGeometry(0.16, 0.26, 1.5, 4, 1, true), ['#4a3428', '#6d4c38'], [0, 0.7, 0]), ...tiers(3, 1.5, 2.1, 1.85, '#1f4a3e', '#4f9070', 6, 0.74)]),
+  spruce: merge([part(new T.CylinderGeometry(0.12, 0.22, 1.2, 4, 1, true), ['#43342c', '#5f4a3c'], [0, 0.5, 0]), ...tiers(3, 1.1, 2.2, 1.7, '#1f4650', '#5c9491', 6, 0.86)]),
+};
 export const KIND_BY_REGION = [['pine', 'rowan', 'pine', 'birch'], ['birch', 'pine', 'rowan', 'birch'], ['spruce', 'pine', 'spruce', 'birch'], ['spruce', 'spruce', 'spruce', 'pine']];
 const SNAG = merge([part(G.cyl(0.07, 0.24, 3, 6), ['#3a3433', '#6b6260'], [0, 1.4, 0], [0, 0, 0.07], 1, 0.06), part(G.cyl(0.03, 0.07, 0.9, 5), '#5a5250', [0.3, 1.9, 0], [0, 0, -0.95]), part(G.cyl(0.03, 0.06, 0.7, 5), '#5a5250', [-0.25, 1.35, 0.06], [0.2, 0, 1])]);
 const ROCK = part(G.ball(0.7, 1), ['#565e6b', '#9a9ea3'], [0, 0.25, 0], [0, 0, 0], [1.2, 0.8, 1], 0.32);
@@ -60,7 +65,7 @@ export class Flock {
 }
 export const flocks = () => ({
   trees: Object.fromEntries(Object.entries(TREE_GEO).map(([k, g]) => [k, new Flock(g, M.tree, 420)])),
-  wild: Object.fromEntries(['pine', 'spruce'].map(k => [k, [0, 1, 2].map(() => new Flock(TREE_GEO[k], M.wild, 260, false))])), // three bands from south to north, so the ones behind you aren't drawn
+  wild: Object.fromEntries(['pine', 'spruce'].map(k => [k, [0, 1, 2].map(() => new Flock(FAR_GEO[k], M.wild, 260, false))])), // three bands from south to north, so the ones behind you aren't drawn
   snag: new Flock(SNAG, M.solid, 60), rock: new Flock(ROCK, M.solid, 170), bush: new Flock(BUSH, M.sway, 150),
   grass: new Flock(TUFT, M.grass, 5200, false),
   flowers: ['#f0a0a0', '#f7e3a1', '#a9b6ee', '#ffffff'].map(c => new Flock(FLOWER(c), M.grass, 260, false)),
@@ -68,7 +73,7 @@ export const flocks = () => ({
 
 // Trees, rocks and grass for one of the far places. Each set is drawn only when it's in view.
 export function wingFlocks() {
-  const F = { pine: new Flock(TREE_GEO.pine, M.wild, 130, false), spruce: new Flock(TREE_GEO.spruce, M.wild, 130, false), birch: new Flock(TREE_GEO.birch, M.wild, 90, false), rock: new Flock(ROCK, M.solid, 70, false), bush: new Flock(BUSH, M.sway, 70, false), grass: new Flock(TUFT, M.grass, 1500, false) };
+  const F = { pine: new Flock(FAR_GEO.pine, M.wild, 130, false), spruce: new Flock(FAR_GEO.spruce, M.wild, 130, false), birch: new Flock(TREE_GEO.birch, M.wild, 90, false), rock: new Flock(ROCK, M.solid, 70, false), bush: new Flock(BUSH, M.sway, 70, false), grass: new Flock(TUFT, M.grass, 1500, false) };
   return { F, all: Object.values(F), seal() { for (const f of Object.values(F)) { f.m.visible = f.items.length > 0; if (f.items.length) { f.m.computeBoundingSphere(); f.m.frustumCulled = true; } } } };
 }
 

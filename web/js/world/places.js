@@ -11,7 +11,7 @@ const put = (o, x, y, z, r = 0) => { o.position.set(x, y, z); o.rotation.y = r; 
 
 // Lamps that light one by one.
 function lamps(points, size = 0.13) {
-  const m = new T.InstancedMesh(new T.IcosahedronGeometry(size, 1), new T.MeshBasicMaterial({ color: '#ffffff', fog: false }), points.length), o = new T.Object3D(), on = new T.Color('#ffd68a'), off = new T.Color('#a08a72');
+  const m = new T.InstancedMesh(new T.IcosahedronGeometry(size * 1.1, 0), new T.MeshBasicMaterial({ color: '#ffffff', fog: false }), points.length), o = new T.Object3D(), on = new T.Color('#ffd68a'), off = new T.Color('#a08a72');
   points.forEach((p, i) => { o.position.set(...p); o.updateMatrix(); m.setMatrixAt(i, o.matrix); m.setColorAt(i, off); }); m.frustumCulled = false;
   const glow = new T.Points(new T.BufferGeometry(), new T.PointsMaterial({ color: '#ffb866', size: 1.5, transparent: true, opacity: 0.55, depthWrite: false, blending: T.AdditiveBlending, fog: false, map: halo('#fff', 1).material.map })); glow.frustumCulled = false;
   const g = new T.Group(); g.add(m, glow);

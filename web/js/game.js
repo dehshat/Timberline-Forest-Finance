@@ -119,7 +119,7 @@ export function today(S, day = dayOf()) {
 export function nextStep(S, day = dayOf()) {
   const d = today(S, day), b = beacons(S).find(x => x.ready), open = k => d.parts.some(p => p[0] === k && !p[1]), due = S.wants.find(w => w.state === 'waiting' && w.until <= day);
   if (b) return { k: 'beacon', t: `Light the ${BEACON_NAME[b.i].toLowerCase()}`, icon: 'flame' };
-  if (!d.log) return { k: 'log', t: 'Log what you spent today', icon: 'plus' };
+  if (!d.log) return { k: 'log', t: "Log today's spending", icon: 'plus' };
   if (d.seeds) return { k: 'plant', t: d.seeds === 1 ? 'Plant your seed' : `Plant ${d.seeds} seeds`, icon: 'seed' };
   if (open('silas')) return { k: 'silas', t: S.errands ? 'See what Silas has today' : 'Meet Silas on the trail', icon: 'cart' };
   if (open('check')) return { k: 'check', t: 'Check a price before you pay', icon: 'tag' };

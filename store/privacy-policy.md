@@ -1,6 +1,6 @@
 # Timberline privacy policy
 
-Effective 24 December 2026
+Effective 25 December 2026
 
 Timberline is a savings goal and expense log for Android. This policy explains what happens to the information you put into it.
 
@@ -14,14 +14,26 @@ Everything you enter stays in the app's private storage on your phone:
 
 - the expenses and savings you log, with their amounts, categories and notes
 - your monthly budget, savings goals, wait list and currency
-- the state of your valley: trees, beacons, errands and wildlife sightings
+- the things you chose to leave, wait for or buy after checking a price, and how often each kind of sales trick has turned up
+- your monthly pay, if you enter it to see prices in hours of work
+- the state of your valley: trees, beacons, lanterns, story and wildlife sightings
 - your settings, such as the reminder time
 
 The app keeps this in one encrypted file, and the key stays in your phone's secure key storage. Other apps can't read it. Timberline turns off Android's cloud backup and device-to-device transfer for its data, so your ledger is not copied to a backup service either.
 
-## Text you share into the app
+## Text you bring into the app
 
-If you share a bank or UPI message to Timberline, the app reads the amount and merchant on your phone and offers to log it. Only the entry you confirm is saved.
+You can type or paste an offer, share it to Timberline, or select text in another app and choose "Check in Timberline". The app reads the words on your phone to find the price and the sales tricks. It doesn't keep the text. If you leave or wait for the thing, its name and price are saved.
+
+The clipboard is read only when you tap Paste.
+
+If you share a bank or UPI message, the app reads the amount and merchant on your phone and offers to log it. Only the entry you confirm is saved.
+
+If you tap "Share what I spotted", the app makes a picture with the names of the tricks and passes it to the app you pick. It has none of your amounts or goals on it.
+
+## The home screen widget
+
+The widget has two buttons. It never shows amounts, and it doesn't read your ledger.
 
 ## Notifications
 

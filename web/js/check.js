@@ -65,7 +65,7 @@ export function readOffer(input) {
   out.price = round2(Math.max(at?.v || 0, out.months ? out.total : 0) || out.total);
 
   const taken = [], free = (i, n) => taken.every(([a, b]) => i >= b || i + n <= a);
-  for (const r of RULES) { const m = bare.match(r.rx); if (!m) continue; const lead = m[0].length - m[0].trimStart().length, i = m.index + lead, n = m[0].trim().length; out.hits.push({ rule: r, i, n: free(i, n) ? n : 0 }); if (free(i, n)) taken.push([i, i + n]); if (r.scam) out.scam = true; }
+  for (const r of RULES) { const m = bare.match(r.rx); if (!m) continue; const lead = m[0].length - m[0].trimStart().length, i = m.index + lead, n = m[0].trim().replace(/[.,;:]+$/, '').length; out.hits.push({ rule: r, i, n: free(i, n) ? n : 0 }); if (free(i, n)) taken.push([i, i + n]); if (r.scam) out.scam = true; }
   if (at && bare.length > at.n + 12 && !out.scam && /(9|95|90)$/.test(String(Math.round(at.v * 100) / 100)) && at.v >= 5) out.hits.push({ rule: CHARM, i: at.i, n: free(at.i, at.n) ? at.n : 0 });
   out.hits.sort((a, b) => a.i - b.i);
   out.name = nameOf(bare, found.length ? found : at ? [at] : []);

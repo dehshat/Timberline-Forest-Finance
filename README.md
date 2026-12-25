@@ -1,8 +1,10 @@
 # Timberline
 
-A savings goal and expense log for Android, set in a small 3D mountain valley. You save toward one goal, and at 25, 50, 75 and 100% you light a beacon that clears the cloud off the next part of the mountain. Logging what you spend earns seeds, seeds grow into trees, and trees bring wildlife back. Every day there is also a short game that teaches one idea about money or investing.
+Check a price before you pay. Paste an offer into Timberline and it marks the words doing the selling, then shows the price as days of saving for the thing you want more. Leave it, and a lantern goes up over a small 3D mountain valley.
 
-A visit is meant to take about five minutes: log the day, play the day's lesson, plant, run a short errand, and the app tells you that today is done.
+Around that is a savings goal and an expense log. At 25, 50, 75 and 100% of the goal you light a beacon that clears the cloud off the next part of the mountain. Logging what you spend earns seeds, seeds grow into trees, and trees bring wildlife back.
+
+A visit takes about five minutes. One button always holds the next step: log the day, plant, see what Silas Quill is selling, play the day's story. Then the app says today is done.
 
 Timberline works fully offline. The Android build has no INTERNET permission, so nothing can leave the phone unless you export a backup yourself.
 
@@ -16,7 +18,8 @@ Beyond the valley floor there are three places to wander when you feel like it. 
 | Log a day, even a zero day | You get a seed to plant, and another if the day stayed under its line. |
 | Plant trees | Ten species move in, one at a time, as the tree count rises. |
 | Play the day's lesson | A flag goes up on the trail, and the idea is kept in the journal. |
-| Run the daily errand | Camp grows from a tent to a watchtower and beyond. |
+| Check a price and leave it | A lantern goes up over the valley, one for each thing. |
+| Hear Silas out | Camp grows from a tent to a watchtower and beyond. |
 | Spend ahead of the month | Haze settles over the valley. It lifts when the month is back on pace. Nothing you grew is lost. |
 
 `docs/design.md` has the full rules and the reasons for them.
@@ -28,7 +31,7 @@ Beyond the valley floor there are three places to wander when you feel like it. 
 | `web/` | The app itself: plain ES modules, CSS, fonts and icons. No build step. |
 | `web/js/world/` | The 3D valley, drawn with a bundled copy of three.js. Every model is built in code. |
 | `android/` | Kotlin wrapper that serves `web/` from the APK's assets in a locked-down WebView and keeps the ledger encrypted. |
-| `tests/` | Node tests for the money rules, game rules, lessons, storage, dispatches and parser. `tests/e2e/` drives the app in Chromium. |
+| `tests/` | Node tests for the offer reader, money rules, game rules, story, lessons, storage, dispatches and parser. `tests/e2e/` drives the app in Chromium. |
 | `tools/store-shots.mjs` | Retakes the Play screenshots and feature graphic from the running app. |
 | `store/` | Play listing, graphics, privacy policy, data safety answers and the release guide. |
 
@@ -49,7 +52,7 @@ npm test
 npm run check        # syntax check of every module
 ```
 
-The browser tests cover first run, the daily loop, all 42 lessons, the 70 games in the far places, the walk stick and the map, beacons, editing entries, goals, the wait list, updating from version 3, and phones that can't draw 3D:
+The browser tests cover first run, the daily loop, checking a price, all 42 lessons, the 70 games in the far places, the walk stick and the map, beacons, editing entries, goals, the wait list, updating from version 3, and phones that can't draw 3D:
 
 ```sh
 npm ci

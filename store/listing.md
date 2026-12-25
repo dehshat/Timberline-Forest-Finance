@@ -4,56 +4,56 @@ Paste these into Play Console under Store presence > Main store listing.
 
 ## App name (30 characters max)
 
-Timberline: Savings Goals
+Timberline: Stop Impulse Buys
 
 ## Short description (80 characters max)
 
-Save for a goal and learn one new thing about money a day, by playing it.
+Check a price before you pay. See the sales tricks and what it really costs you.
 
 ## Full description (4,000 characters max)
 
-Timberline is a savings goal and expense log with a small 3D mountain valley inside it. Pick something to save for, give the month a spending limit, and spend about five minutes a day on it. Each day also brings a short game that teaches one idea about money or investing.
+Before you buy something, paste the offer into Timberline. It marks the words that are working on you, like "only 2 left" or a crossed-out old price, and tells you what each one does. Then it turns the price into days of saving for the thing you want more.
 
-Your goal is the mountain
-Four beacons stand on the way to the summit. When you've saved a quarter of your goal, the first one is ready. Walk up and light it, and the cloud lifts off Mirror Lake. The next two open the High Ridge and the summit. The last one lights when the goal is paid for.
+₹1,499 becomes 15 days. You decide from there.
 
-Learn something new every day
-A story is waiting at the trading post. Plant the cones or sell them, lend to the miller, buy a tenth of a boat, trade with a neighbour whose mood sets the price. You play it first, and then you find out it has a name: compounding, bonds, shares, loss aversion, diversification, options, the yield curve. There are 42 lessons in all, with ideas from well-known money books among them. Finished lessons stay in your journal to read or play again.
+Check a price before you pay
+- Paste an offer, type one, or select the text in another app and choose "Check in Timberline".
+- Monthly prices are added up, so "₹3,299 a month" shows its full cost.
+- Messages that read like common scams are flagged.
+- Prefer hours? Enter your monthly pay and see the price in hours of work.
+- Leave it, wait three days, or buy it and it's logged for you.
 
-Three places to explore
-- The Fair: 30 offers, each with a selling trick in it, or none. Find it, and learn why it works on people.
-- Crooked Harbour: run the counter yourself. Set the rate, the fee or the prize, and see why nobody asks the right question until somebody does.
-- The Archive: 30 real documents that moved fortunes. Guess what they said before you open them.
-Another 48 short facts are cut into stones around the valley. None of it is due on any day.
+Leave something behind and a lantern goes up over your valley. Your journal adds up what you didn't spend.
 
-Logging grows the forest
-Each day you log earns a seed, and a day under your limit earns another. Plant them where you like. As the trees add up, ten species come back to the valley, from mountain hares to a snow leopard. Walk up slowly to record one in your journal.
+A small valley that shows how you're doing
+Your goal is a mountain with four beacons on it. Save a quarter and the first one is ready to light, and the cloud lifts off the next part of the trail. Each day you log earns seeds. Seeds become trees, and ten species of wildlife come back as the forest grows.
 
-A visit has an end
-- Log what you spent, or tap "Nothing spent today".
-- Play the day's lesson, about three minutes.
-- Plant your seeds.
-- Run one short errand around camp.
-Then the app says today is done and you can close it. There are no streaks to lose, no energy timers and nothing to buy.
+One next step
+There's a single button for what to do next: log today's spending, plant, see what Silas has on his cart, hear today's story. It takes about five minutes, and then the app says today is done. There are no streaks to lose, no energy timers and nothing to buy.
+
+Silas Quill sells things
+He turns up on the trail each day with a new offer. Find the trick in it, or say it's fair, because some are. A twelve-part story runs alongside, and you'll run the counter yourself before it ends.
+
+42 short games about money
+Compounding, bonds, shares, loss aversion, diversification, options. You play the idea first and get its name afterwards. Three more places are open to explore when you feel like it: a fair with 30 offers, a harbour where you're the seller, and an archive of 30 real documents that moved fortunes.
 
 The money side
 - One number for today: how much you can still spend and stay inside the month.
-- A plan for your goal: how much a week keeps your date, and when you'll get there at your current pace.
-- A wait list for things you want to buy. Give each one some time, then buy it or let it go and put the money toward your goal.
-- Spending by category, with the one change that would get you to your goal soonest.
+- A plan for your goal: how much a week keeps your date, and when you'll arrive at your current pace.
+- A wait list for things you're not sure about.
+- Spending by category, with the one change that would get you there soonest.
 - Bills kept apart, so rent doesn't wreck your daily number.
-- Share a bank or UPI message to Timberline and it fills in the amount and the shop for you.
-- An optional evening reminder.
+- Share a bank or UPI message and the amount and shop are filled in for you.
+- A home screen widget with two buttons and no amounts on it.
 - Rupees, dollars, euros or pounds.
 
-If a month runs over, haze settles on the valley until you're back on pace. Trees never die, and nothing you've earned is taken away.
-
 Private by design
-- No account, no ads, no analytics and no trackers.
-- No internet permission. Your entries stay on this phone in an encrypted file.
-- Export a backup file whenever you like, and import it on a new phone.
+- No account, no bank login, no ads, no analytics and no trackers.
+- No internet permission. Everything is worked out on your phone and stays there in an encrypted file.
+- Export a backup whenever you like, and import it on a new phone.
 
-Timberline keeps the record. It doesn't hold or move money, so make the actual transfer in your bank app. Lessons use made-up numbers to show how things work. They aren't financial advice.
+Good to know
+Timberline reads the words in an offer. It can't look up a product, compare shops or tell you whether a seller is honest. It doesn't hold or move money, so make the actual transfer in your bank app. Games use made-up numbers to show how things work, and none of it is financial advice.
 
 ## Category and tags
 
