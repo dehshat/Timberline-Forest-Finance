@@ -9,7 +9,7 @@ import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 
 const ROOT = fileURLToPath(new URL('../../web/', import.meta.url));
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
 
 export async function start() {
   const server = createServer(async (req, res) => {
@@ -18,19 +18,19 @@ export async function start() {
     try { res.writeHead(200, { 'content-type': TYPES[extname(file)] || 'application/octet-stream' }).end(await readFile(file)); } catch { res.writeHead(404).end(); }
   });
   await new Promise(r => server.listen(0, '127.0.0.1', r));
-  const base = `http://127.0.0.1:${server.address().port}/index.html?debug`;
+  const base = `http://127.0.0.1:${server.address().port}`;
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   let open = null;
   return {
     // One page at a time. Software-rendered 3D in a forgotten page starves the next test.
-    async page({ seed, init, raw, view } = {}) {
+    async page({ seed, init, raw, view, home, query = '' } = {}) {
       await open?.close(); const ctx = open = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, ...view });
       const p = await ctx.newPage(); p.setDefaultTimeout(20000); p.problems = [];
       p.on('pageerror', e => p.problems.push(e.message)); p.on('console', m => { if (m.type() === 'error') p.problems.push(m.text()); });
       p.on('request', r => { if (!r.url().startsWith('http://127.0.0.1') && !/^(data|blob):/.test(r.url())) p.problems.push('outside request: ' + r.url()); });
       if (init) await p.addInitScript(init);
       if (raw) await p.addInitScript(([k, v]) => { if (!sessionStorage.done) { sessionStorage.done = 1; localStorage.setItem(k, v); } }, raw);
-      await p.goto(base); await p.waitForFunction(() => window.tl);
+      await p.goto(`${base}/${home ? 'index' : 'valley'}.html?debug${query}`); await p.waitForFunction(h => window.tl && (!h || window.tl.booted), home);
       if (seed) { await p.evaluate(seed); }
       return p;
     },

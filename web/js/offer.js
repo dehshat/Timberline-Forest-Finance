@@ -5,6 +5,7 @@ import { $, $$, icon, toast } from './ui.js';
 import { closeLesson, openShell } from './shell.js';
 import { EXAMPLES, goalPerDay, priceLine, readOffer, ruleBy, weigh } from './check.js';
 import { addWant } from './store.js';
+import { handOver, park } from './mirror.js';
 import { logSheet, paySheet } from './sheets.js';
 import { activeGoal, fmt } from './money.js';
 import { CURRENCY } from './rules.js';
@@ -66,10 +67,10 @@ export async function openCheck(text = '') {
   const price = o => { if (!o.price && $('#oa')) o.price = round2(Number($('#oa').value.replace(/[,\s]/g, '')) || 0); if (o.price > 0 && o.price < 1e9) return true; $('#oe').textContent = 'Add the price first.'; $('#oa')?.focus(); return false; };
   const title = o => o.name || 'Something';
   function leave(o) {
-    if (!price(o)) return; const w = addWant(S, { name: title(o), amount: o.price, days: 0, pull }); w.state = 'passed'; w.doneDay = dayOf(); closeLesson(); app.commit(); app.release(w);
+    if (!price(o)) return; const w = addWant(S, { name: title(o), amount: o.price, days: 0, pull }); w.state = 'passed'; w.doneDay = dayOf(); park(S, w, true); closeLesson(); app.commit(); app.release(w);
   }
-  function wait(o) { if (!price(o)) return; addWant(S, { name: title(o), amount: o.price, days: 3, pull }); closeLesson(); sfx('log'); app.commit(); app.say(`I'll keep a lantern at camp for ${title(o)}. Ask me again in three days.`); if (app.tab !== 'valley') toast('Waiting three days. It\'s on your Goals page.'); }
-  function buy(o) { if (!price(o)) return; closeLesson(); logSheet({ preset: { amount: o.price, note: title(o), cat: guessCat(title(o)) === 'Other' ? 'Shopping' : guessCat(title(o)) } }); }
+  function wait(o) { if (!price(o)) return; park(S, addWant(S, { name: title(o), amount: o.price, days: 3, pull })); closeLesson(); sfx('log'); app.commit(); app.say(`I'll keep a lantern at camp for ${title(o)}. Ask me again in three days.`); if (app.tab !== 'valley') toast('Waiting three days. It\'s on your Goals page.'); }
+  function buy(o) { if (!price(o)) return; if (handOver(`log?a=${o.price}&n=${encodeURIComponent(title(o))}`)) return; closeLesson(); logSheet({ preset: { amount: o.price, note: title(o), cat: guessCat(title(o)) === 'Other' ? 'Shopping' : guessCat(title(o)) } }); }
   if (text) go(text); else ask();
 }
 

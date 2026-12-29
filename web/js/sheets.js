@@ -10,6 +10,7 @@ import { resident } from './game.js';
 import { PULLS } from './wide.js';
 import { guessCat } from './parse.js';
 import { appVersion, canRemind, openTextFile, saveTextFile, setReminder } from './native.js';
+import { handOver, mirrored } from './mirror.js';
 import { portraits } from './world/portrait.js';
 import { configure, play } from './sound.js';
 import { addDays, cap1, dayOf, daysBetween, esc, isDay, longDay, round2 } from './util.js';
@@ -22,6 +23,7 @@ const pickChip = (d, k, f) => d.addEventListener('click', e => { const b = e.tar
 
 /* ---------- log and edit ---------- */
 export function logSheet({ type = 'spend', edit = null, preset = {} } = {}) {
+  if (handOver(edit ? 'history' : type === 'save' ? 'save' : 'log')) return;
   const S = app.S, today = dayOf(), g = activeGoal(S), c = S.currency;
   const st = { type: edit?.type || type, cat: edit?.cat || preset.cat || 'Food', touched: !!(edit || preset.cat), day: edit?.day || today };
   let draftA = edit?.amount || preset.amount || '', draftN = edit?.note || preset.note || '';
@@ -85,6 +87,7 @@ export function goalForm(root, g, cur) {
   } };
 }
 export function goalSheet(g = null) {
+  if (handOver(g ? 'goal/' + g.id : 'wish')) return;
   const S = app.S;
   sheet(g ? 'Edit goal' : 'New goal', `<div id="gf"></div><button class="btn" id="go">${g ? 'Save changes' : 'Set goal'}</button>${g && S.goals.length > 1 ? '<button class="btn warn" id="gx">Delete goal</button>' : ''}`, d => {
     const f = goalForm($('#gf', d), g, S.currency);
@@ -107,6 +110,7 @@ export function goalDone(g) {
 
 /* ---------- wait list ---------- */
 export function wantSheet() {
+  if (handOver('want')) return;
   let days = 3, pull = null;
   sheet('Wait on something', `<p class="mut">Park it here before you buy it. When the wait is over, decide whether you still want it.</p>
     <div class="f"><label for="wn">What is it?</label><input class="in" id="wn" maxlength="40" autocomplete="off" placeholder="Headphones"></div><div class="f">${amtField('wa', '', 'Price')}</div>
@@ -116,6 +120,7 @@ export function wantSheet() {
   });
 }
 export function decideSheet(w) {
+  if (handOver('want')) return;
   const S = app.S, g = activeGoal(S), ready = w.until <= dayOf(), can = g && !g.doneAt;
   sheet(esc(w.name), `<p><b class="n">${fmt(w.amount, S.currency)}</b>. ${ready ? 'The wait is over. Still want it?' : `Waiting until ${longDay(w.until)}. You can decide sooner.`}</p>${PULLS[w.pull] ? `<p class="note"><b>${PULLS[w.pull].label}.</b> ${PULLS[w.pull].why}</p>` : ''}
     ${can ? `<label class="chk" style="margin-top:12px"><input type="checkbox" id="wk">Put the ${fmt(w.amount, S.currency)} toward ${esc(g.name)}</label><p class="mut sm">Tick this only if you'll move the money too.</p>` : ''}
@@ -137,6 +142,7 @@ export function speciesSheet(id, fresh = false) {
 
 /* ---------- settings ---------- */
 export function budgetSheet() {
+  if (handOver('budget')) return;
   const S = app.S;
   sheet('Monthly spending', `<p class="mut">What you can spend in a month after rent, bills and savings. The daily line comes from this.</p><div class="f">${amtField('ba', S.budget || '', 'Per month')}</div><p class="err" id="be" role="alert"></p><button class="btn" id="bo">Save</button>`, d => { $('#bo', d).onclick = () => { const a = amount($('#ba', d).value); if (!a) { $('#be', d).textContent = 'Enter an amount above zero.'; return; } S.budget = a; closeSheet(); app.commit(); toast('Budget saved.'); }; });
 }
@@ -164,18 +170,20 @@ export function settingsSheet() {
     <div class="row"><label class="g" for="sq">Valley detail</label><select class="in" id="sq" style="width:auto">${[['auto', 'Automatic'], ['high', 'High'], ['low', 'Low']].map(([v, l]) => `<option value="${v}" ${v === T.detail ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
     <div class="row"><label class="g" for="sk">Walk stick</label><select class="in" id="sk" style="width:auto">${[['left', 'Left side'], ['right', 'Right side']].map(([v, l]) => `<option value="${v}" ${v === T.stick ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
     ${nav('sr', 'Replay the tour')}${nav('se', 'Export a backup')}${nav('si', 'Import a backup')}${nav('sx', 'Erase everything')}</div>
-    <p class="note">Everything stays on this phone. Timberline has no internet permission, no account, no ads and no tracking. Version ${esc(appVersion())}.</p>`, d => {
+    <p class="note">Everything stays on this phone. The valley never uses the internet. No ads and no tracking. Version ${esc(appVersion())}.</p>`, d => {
     const remind = () => setReminder(T.reminder, T.remindAt, 'Evening check-in', "Log today's spending before you turn in.");
     $$('[data-s]', d).forEach(b => { b.onclick = () => { const k = b.dataset.s; T[k] = !T[k]; b.setAttribute('aria-checked', T[k]); configure(T); if (k === 'reminder') remind(); app.commit(); }; });
     if ($('#st', d)) $('#st', d).onchange = e => { if (/^\d\d:\d\d$/.test(e.target.value)) { T.remindAt = e.target.value; if (T.reminder) remind(); app.commit(); } };
     $('#sc', d).onchange = e => { S.currency = e.target.value; app.commit(); settingsSheet(); }; $('#sk', d).onchange = e => { T.stick = e.target.value; app.commit(); }; $('#sq', d).onchange = e => { T.detail = e.target.value; app.commit(); };
     $('#sb', d).onclick = budgetSheet; $('#sw', d).onclick = () => paySheet(); $('#sp', d).onclick = petSheet; $('#sr', d).onclick = () => { closeSheet(); app.replay(); };
     $('#se', d).onclick = async () => { try { await saveTextFile(`timberline-${dayOf()}.json`, backup(S)); toast('Backup saved.'); } catch (e) { if (e.message !== 'cancelled') toast("The backup couldn't be saved. Try another folder."); } };
+    if (mirrored()) for (const k of ['sb', 'se', 'si', 'sx']) $('#' + k, d).hidden = true; if (mirrored()) $('#sc', d).closest('.row').hidden = true;
     $('#si', d).onclick = importFlow;
     $('#sx', d).onclick = () => confirmSheet('Erase everything?', 'Your ledger, goals and valley will be removed from this phone. This cannot be undone. Export a backup first if you might want them.', 'Erase', () => { erase(); setReminder(false, T.remindAt, '', ''); location.reload(); });
   });
 }
 export async function importFlow() {
+  if (handOver('settings')) return;
   let n; try { n = restore(await openTextFile()); } catch (e) { if (e.message !== 'cancelled') toast("That file couldn't be opened."); return; }
   if (!n) { toast("That isn't a Timberline backup."); return; }
   const go = () => { app.replaceState(n); toast('Backup restored.'); };

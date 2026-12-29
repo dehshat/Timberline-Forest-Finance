@@ -3,6 +3,7 @@
 import { app } from './app.js';
 import { $, $$, icon, closeSheet, sheet, sheetLocked, sheetOpen, toast } from './ui.js';
 import * as store from './store.js';
+import { bringAcross, mirrored } from './mirror.js';
 import { BEACON_NAME, SPECIES } from './rules.js';
 import { activeGoal, fmt, goalPct, leftToday, savedFor } from './money.js';
 import { beacons, lightBeacon, nextStep, residents, seedsLeft, sight, today } from './game.js';
@@ -148,11 +149,14 @@ $('#compass').onclick = () => { play('tap'); mapSheet(); };
 let touched = false; addEventListener('pointerdown', () => { if (!touched) { touched = true; run(); } }, { capture: true });
 document.addEventListener('visibilitychange', () => (document.hidden ? run() : resume()));
 native.onResume(resume); native.onShared(shared); native.onNotice(toast);
-native.onBack(() => { if (sheetLocked()) return false; if (closeSheet() || closeLesson()) return true; if (app.tab !== 'valley') { app.show('valley'); return true; } return false; });
+native.onBack(() => { if (sheetLocked()) return false; if (closeSheet() || closeLesson()) return true; if (app.tab !== 'valley') { app.show('valley'); return true; } if (mirrored()) { location.href = 'index.html'; return true; } return false; });
+$('#homeward').innerHTML = icon('go') + '<span>Settlement</span>'; $('#homeward').onclick = () => { location.href = 'index.html'; };
 
 (async function boot() {
   const { state, broken } = store.load();
-  app.S = state || store.fresh(); configure(app.S.settings); drawTabs();
+  app.S = state || store.fresh();
+  try { await bringAcross(app.S); } catch (e) { console.warn('records not copied', e.code || e.message); }
+  configure(app.S.settings); drawTabs(); $('#homeward').hidden = !mirrored();
   try {
     const { createValley } = await import('./world/valley.js'); app.world = createValley($('#world'), $('#stick'), events); app.world.refresh(app.S);
   } catch (e) { console.warn('3D valley unavailable:', e.message); app.world = null; $('#world').innerHTML = '<p class="nogl">This phone can\'t draw the 3D valley. Logging, goals and the journal all still work.</p>'; }

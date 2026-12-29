@@ -36,7 +36,7 @@ const CAPS = {
   '07-lesson': ['42 money ideas you play', 'The name comes after the game.'], '08-money': ['One number for today', 'No account. Nothing leaves your phone.'],
 };
 const snap = async (p, n, still) => {
-  if (!still) await quiet(p); await p.waitForTimeout(700); const img = (await p.screenshot()).toString('base64'), f = await p.context().newPage(); await f.goto(p.url().replace(/index.*/, 'css/app.css')); await f.setContent('<link rel="stylesheet" href="/css/app.css"><body></body>'); await f.waitForTimeout(200);
+  if (!still) await quiet(p); await p.waitForTimeout(700); const img = (await p.screenshot()).toString('base64'), f = await p.context().newPage(); await f.goto(p.url().replace(/(index|valley).*/, 'css/app.css')); await f.setContent('<link rel="stylesheet" href="/css/app.css"><body></body>'); await f.waitForTimeout(200);
   await f.evaluate(([img, a, b]) => { document.body.innerHTML = `<div style="position:fixed;inset:0;z-index:99;background:#17302b;color:#fffdf6;font-family:Barlow;text-align:center;overflow:hidden"><h1 style="font-size:31px;line-height:1.1;margin:34px 18px 8px">${a}</h1><p style="font-size:18px;margin:0;color:#c9d6cf">${b}</p><img style="display:block;width:356px;margin:26px auto 0;border-radius:30px;border:6px solid #0d1f1b" src="data:image/png;base64,${img}"></div>`; return Promise.all([document.fonts.load('700 31px Barlow'), document.fonts.load('400 18px Barlow'), document.querySelector('img').decode()]).then(() => 1); }, [img, ...CAPS[n]]);
   await f.waitForTimeout(200); await f.screenshot({ path: `${OUT}screenshots/${n}.png` }); await f.close(); console.log(n);
 };
