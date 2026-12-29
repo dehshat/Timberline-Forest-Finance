@@ -24,7 +24,7 @@ app.setWorld = (id, bp) => { if (id === 'home') { app.prefs.home = bp; app.save(
 const GO = {
   home: () => land('home'), goal: id => land(id), inside: () => { app.world?.sync([...app.isles(), { id: 'inside', bp: inside, progress: 1, zone: 'inside' }]); land('inside'); app.world?.zoomTo(38); },
   wish: o => worlds.wish(o), card: id => worlds.postcard(id), compare: o => worlds.compare(o), decorate: (id, p) => worlds.decorate(id, p), pip: q => pip.open(q),
-  shared: id => together.visit(id), join: c => together.join(c), newShared: o => together.create(o), propose: o => together.propose(o), together: () => together.arrive(), solo: () => side('solo'),
+  shared: id => together.visit(id), join: c => together.join(c), newShared: o => together.create(o), propose: o => together.propose(o), chat: () => together.chat(), plan: () => together.plan(), group: () => together.group(), together: () => together.arrive(), solo: () => side('solo'),
 };
 app.go = (where, arg) => GO[where]?.(arg);
 function land(id) {
@@ -40,7 +40,7 @@ function draw() {
   $('#who').innerHTML = icon('me'); const n = app.view.candidates.length + (app.net?.unread || 0) + app.view.wants.filter(x => x.state === 'waiting' && x.until <= today()).length; $('#news').innerHTML = icon('bell'); $('#news').classList.toggle('dot', n > 0); $('#news').setAttribute('aria-label', n ? `Activity, ${n} waiting` : 'Activity');
   $('#sides').classList.toggle('tog', two); $$('#sides button').forEach(b => b.setAttribute('aria-selected', (b.dataset.side === 'together') === two));
   $('#place').innerHTML = two && s.zone === 'together' ? `<b>${esc(s.name)}</b><span>${Math.floor(s.percent)}% ready</span>${bar(s.percent * 10)}` : g ? `<b>${esc(g.name)}</b><span>${pct(g)}% saved${g.status === 'PAUSED' ? ', paused' : g.status === 'COMPLETED' ? ', complete' : g.days > 0 ? `, ${g.days} days left` : ''}</span>${bar(g.permille)}` : `<b>${esc(s.name)}</b><span>${homeLine()}</span>`;
-  $('#tools').innerHTML = !w ? '' : (w.focus === 'inside' ? TOOL('out', 'home', 'Outside') : TOOL('walk', walking ? 'eye' : 'stand', walking ? 'Look' : 'Walk')) + (g || two ? TOOL('card', 'card', 'Postcard') : '') + (w.focus === 'inside' || g?.status === 'COMPLETED' ? '' : TOOL('dec', 'move', 'Arrange')) + (two && app.net?.world ? TOOL('group', 'people', 'Group') : '') + (two || id === 'home' ? '' : TOOL('home', 'home', 'Home'));
+  $('#tools').innerHTML = !w ? '' : (w.focus === 'inside' ? TOOL('out', 'home', 'Outside') : TOOL('walk', walking ? 'eye' : 'stand', walking ? 'Look' : 'Walk')) + (g || two ? TOOL('card', 'card', 'Postcard') : '') + (w.focus === 'inside' || g?.status === 'COMPLETED' ? '' : TOOL('dec', 'move', 'Arrange')) + (two && app.net?.world ? TOOL('group', 'people', 'Group') + TOOL('hey', 'wave', 'Greet') : '') + (two || id === 'home' ? '' : TOOL('home', 'home', 'Home'));
   $('#dock').innerHTML = `<button class="rb pipb" data-a="pip" aria-label="Talk to Pip">${pipFace}</button><button class="fab" data-a="add" aria-label="Add">${icon(two && s.zone === 'together' ? 'down' : 'plus')}</button><button class="rb" data-a="map" aria-label="Map of your worlds">${icon('isle')}</button>`; $('#stick').hidden = !walking; if (!walking) $('#near').hidden = true;
 }
 app.draw = draw;
@@ -48,7 +48,7 @@ const homeLine = () => { const v = app.view, m = v.month, a = app.active.length;
 app.changed = cmd => { const w = app.world; if (w) { if (w.focus === 'inside' && cmd) { draw(); return; } const news = w.sync(app.isles()); if (news.length) { w.pip.set('celebrate', 4); setTimeout(() => toast(`${news[0].label} built`), 900); } } draw(); app.net?.progressChanged?.(cmd); };
 $('#sides').onclick = e => { const b = e.target.closest('button'); if (b) side(b.dataset.side); }; $('#who').onclick = () => me.profile(); $('#news').onclick = () => me.activity(); $('#place').onclick = () => { const id = app.prefs.focus; if (app.prefs.side === 'together') return together.group(); if (app.goal(id)) money.goalSheet(id); else money.monthSheet(); };
 on($('#dock'), { pip: () => pip.open(), add: () => (app.prefs.side === 'together' && app.net?.world ? together.contribute() : money.addMenu()), map: () => { worlds.rememberThumb(); worlds.mapSheet(); } });
-on($('#tools'), { walk: () => { const w = app.world; w.setMode(w.mode === 'walk' ? 'orbit' : 'walk'); if (w.mode === 'walk' && app.hint('walk')) toast('Left stick walks. Drag anywhere else to look.'); draw(); }, card: () => worlds.postcard(app.prefs.focus), dec: () => worlds.decorate(app.prefs.focus), home: () => { app.prefs.last = app.prefs.focus; land('home'); }, out: () => land('home'), group: () => together.group() });
+on($('#tools'), { walk: () => { const w = app.world; w.setMode(w.mode === 'walk' ? 'orbit' : 'walk'); if (w.mode === 'walk' && app.hint('walk')) toast('Left stick walks. Drag anywhere else to look.'); draw(); }, card: () => worlds.postcard(app.prefs.focus), dec: () => worlds.decorate(app.prefs.focus), home: () => { app.prefs.last = app.prefs.focus; land('home'); }, out: () => land('home'), group: () => together.group(), hey: () => together.waves() });
 
 /* ---------- what a tap on something means ---------- */
 const PLACES = {
