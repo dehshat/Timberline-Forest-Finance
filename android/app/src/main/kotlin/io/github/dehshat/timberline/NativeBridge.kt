@@ -102,4 +102,16 @@ class NativeBridge(private val activity: MainActivity) {
 
     @JavascriptInterface
     fun keepSecret(id: String?, text: String?): Boolean = core.keepSecret(id.orEmpty().take(80), text.orEmpty())
+
+    /* ---------- Pip's language model ---------- */
+
+    @JavascriptInterface
+    fun aiState(): String = Brain.state(activity).toString()
+
+    /** Answers through TimberlineBridge.onAi(id, json). */
+    @JavascriptInterface
+    fun aiAsk(id: Int, head: String?, tail: String?, grammar: String?, max: Int) = Brain.ask(activity, id, head.orEmpty(), tail.orEmpty(), grammar.orEmpty(), max) { activity.callJs("onAi", id.toString(), it.toString()) }
+
+    @JavascriptInterface
+    fun aiCancel(upTo: Int) = Brain.cancel(upTo)
 }

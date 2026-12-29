@@ -1,6 +1,8 @@
 // Thin wrapper over the Android bridge (window.TimberlineNative) with browser fallbacks.
 // The Android shell calls back into window.TimberlineBridge.
 
+import { heard } from './ai/host.js';
+
 const N = () => globalThis.TimberlineNative;
 export const isAndroid = () => !!N();
 
@@ -16,6 +18,7 @@ globalThis.TimberlineBridge = {
   onResume: () => handlers.resume(),
   onNotice: msg => handlers.notice(msg),
   onText: text => { const w = textWaiter; textWaiter = null; w?.(text); },
+  onAi: (id, json) => heard(id, json),
   onSms: state => handlers.sms(JSON.parse(state)),
   setInsets: (top, bottom) => {
     const s = document.documentElement.style;

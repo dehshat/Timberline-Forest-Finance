@@ -19,3 +19,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "Timberline"
 include(":app")
+if (providers.gradleProperty("pip").orNull == "pack") include(":pip_pack")

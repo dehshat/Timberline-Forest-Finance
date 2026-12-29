@@ -3,7 +3,7 @@
 import { openCore } from '../core/host.js';
 import { settlementFor, validate } from '../engine/blueprint.js';
 import { defaultLook } from '../engine/creatures.js';
-import { clamp, dayOf, hashStr } from '../util.js';
+import { clamp, dayOf, daysBetween, hashStr } from '../util.js';
 
 const PREF = 'timberline.app.v1';
 export const SIGN = { INR: '₹', USD: '$', GBP: '£', EUR: '€' };
@@ -27,6 +27,8 @@ export const app = {
   get active() { return this.view.goals.filter(g => g.status === 'ACTIVE'); },
   get focusGoal() { return this.goal(this.view.focus) || this.active[0] || null; },
   bpOf(g) { return validate(g.world).blueprint || validate({ theme: 'meadow', worldName: g.name, seed: hashStr(g.id) >>> 1 }).blueprint; },
+  // How far a shared world has moved lately, from what this phone saw on earlier days. Null until a day has passed.
+  lastWeek(w) { const s = this.prefs.seen ||= {}, l = (s[w.id] || []).filter(x => daysBetween(x[0], today()) <= 7), t = l.find(x => x[0] === today()); if (t) t[1] = w.readiness; else l.push([today(), w.readiness]); if (JSON.stringify(s[w.id]) !== JSON.stringify(l)) { s[w.id] = l; this.save(); } return l.length > 1 ? Math.round(w.readiness - l[0][1]) : null; },
   changed() {}, go() {}, draw() {}, say() {},
 };
 export const quality = () => { const q = app.prefs.quality; if (q !== 'auto') return { low: 0, medium: 1, high: 2 }[q]; const mem = navigator.deviceMemory || 4, cpu = navigator.hardwareConcurrency || 4; return mem <= 2 || cpu <= 4 && mem < 4 ? 0 : mem <= 4 ? 1 : 2; };

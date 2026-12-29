@@ -73,11 +73,23 @@ android {
         }
     }
 
+    // Pip's language model, fetched by tools/ai/fetch.sh and built by tools/ai/native.sh. -Ppip=apk puts the model inside the
+    // APK, -Ppip=pack puts it in an install-time AI pack for Google Play, and without either Pip says he has no model.
+    val pip = providers.gradleProperty("pip").orNull
+    if (pip != null) {
+        val made = rootProject.file(".pip")
+        require(File(made, "assets/pip/model.gguf").exists() && File(made, "jniLibs").exists()) { "Run tools/ai/fetch.sh and tools/ai/native.sh first." }
+        sourceSets["main"].jniLibs.directories.add("../.pip/jniLibs")
+        if (pip == "apk") sourceSets["main"].assets.directories.add("../.pip/assets") else assetPacks += ":pip_pack"
+    }
+
     buildFeatures {
         buildConfig = true
     }
 
     androidResources {
+        // Read straight from the APK, so it must not be compressed.
+        noCompress += "gguf"
         // The app is English only; drop the translations bundled by AndroidX libraries.
         localeFilters += setOf("en")
     }

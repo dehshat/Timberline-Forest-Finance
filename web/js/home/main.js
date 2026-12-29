@@ -36,7 +36,7 @@ async function side(to) { if (app.world?.travelling) return; if (to === app.pref
 /* ---------- the controls ---------- */
 const TOOL = (id, ic, l) => `<button data-a="${id}">${icon(ic)}${l}</button>`;
 function draw() {
-  const p = app.prefs, w = app.world, id = p.focus, s = app.isleInfo(id) || app.isleInfo('home'), g = app.goal(id), two = p.side === 'together', walking = w?.mode === 'walk'; document.body.classList.toggle('lefty', p.stick === 'right'); if (w?.focus === 'inside') s.name = 'Inside your house';
+  const p = app.prefs, w = app.world, id = p.focus, s = app.isleInfo(id) || app.isleInfo('home'), g = app.goal(id), two = p.side === 'together', _ = two && app.net?.world && app.lastWeek(app.net.world), walking = w?.mode === 'walk'; document.body.classList.toggle('lefty', p.stick === 'right'); if (w?.focus === 'inside') s.name = 'Inside your house';
   $('#who').innerHTML = icon('me'); const n = app.view.candidates.length + (app.net?.unread || 0) + app.view.wants.filter(x => x.state === 'waiting' && x.until <= today()).length; $('#news').innerHTML = icon('bell'); $('#news').classList.toggle('dot', n > 0); $('#news').setAttribute('aria-label', n ? `Activity, ${n} waiting` : 'Activity');
   $('#sides').classList.toggle('tog', two); $$('#sides button').forEach(b => b.setAttribute('aria-selected', (b.dataset.side === 'together') === two));
   $('#place').innerHTML = two && s.zone === 'together' ? `<b>${esc(s.name)}</b><span>${Math.floor(s.percent)}% ready</span>${bar(s.percent * 10)}` : g ? `<b>${esc(g.name)}</b><span>${pct(g)}% saved${g.status === 'PAUSED' ? ', paused' : g.status === 'COMPLETED' ? ', complete' : g.days > 0 ? `, ${g.days} days left` : ''}</span>${bar(g.permille)}` : `<b>${esc(s.name)}</b><span>${homeLine()}</span>`;

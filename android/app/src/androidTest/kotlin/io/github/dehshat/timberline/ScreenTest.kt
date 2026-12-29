@@ -33,7 +33,7 @@ class ScreenTest {
         Core.get(tools.targetContext).reset()
         ActivityScenario.launch(MainActivity::class.java).use { s ->
             assertTrue("first screen", until(s, "document.body.innerText.includes('What are you looking forward to?')")); Thread.sleep(4000); shot("first")
-            assertEquals("true", ask(s, "(async()=>{const m=await import('./js/home/state.js');window.T=m.app;const b=await import('./js/engine/blueprint.js');T.do('createGoal',{name:'Kyoto in spring',target:15000000,saved:6000000,world:b.forTheme('japan','Kyoto',7)});T.prefs.ready=true;T.prefs.focus=T.view.goals[0].id;T.save();window.made=1})();true"))
+            assertEquals("true", ask(s, "(async()=>{const m=await import('https://appassets.androidplatform.net/assets/www/js/home/state.js');window.T=m.app;const b=await import('https://appassets.androidplatform.net/assets/www/js/engine/blueprint.js');T.do('createGoal',{name:'Kyoto in spring',target:15000000,saved:6000000,world:b.forTheme('japan','Kyoto',7)});T.prefs.ready=true;T.prefs.focus=T.view.goals[0].id;T.save();window.made=1})();true"))
             assertTrue(until(s, "window.made===1")); s.recreate()
             assertTrue("goal is back", until(s, "document.querySelector('#place')?.innerText.includes('Kyoto in spring')===true")); Thread.sleep(6000); shot("world")
             android.util.Log.i("TimberlineTest", "page: " + ask(s, "JSON.stringify({gl:!document.querySelector('.nogl'),info:window.T?.world?.info?.()||null,ua:navigator.userAgent})"))

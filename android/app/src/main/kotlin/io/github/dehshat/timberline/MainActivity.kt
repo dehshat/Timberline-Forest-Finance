@@ -180,6 +180,12 @@ class MainActivity : ComponentActivity() {
         super.onPause()
     }
 
+    // The language model takes a lot of memory, so it's let go while the app is out of sight.
+    override fun onStop() {
+        super.onStop()
+        if (!isChangingConfigurations) Brain.release()
+    }
+
     override fun onDestroy() {
         io.shutdown()
         if (!webGone) web.destroy()

@@ -37,4 +37,7 @@ core/kotlin-js-store/
 
 # The language model is fetched at build time, never committed
 *.gguf
+android/.pip/
+android/pip_pack/build/
+android/pip_pack/src/
 /models/

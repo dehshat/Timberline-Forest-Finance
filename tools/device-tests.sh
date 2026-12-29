@@ -13,4 +13,6 @@ for f in standard sms; do
   for s in first world; do adb pull -q "/sdcard/Android/data/$id/files/$s.jpg" "screens/$f-$s.jpg" 2>/dev/null; done
 done
 ls -l screens
+# A small copy in the log, for looking at a run without downloading it.
+if command -v convert >/dev/null; then for f in screens/standard-*.jpg; do echo "IMG $(basename "$f") $(convert "$f" -resize 360x -quality 45 jpg:- | base64 -w0)"; done; fi
 exit $bad

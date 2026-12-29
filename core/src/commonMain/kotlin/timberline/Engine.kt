@@ -352,7 +352,7 @@ class Engine(rows: JsonArray = JsonArray(emptyList())) {
     /** Spending less in one category and saving the difference. Hypothetical: it changes nothing. */
     private fun whatIf(c: JsonObject): JsonElement {
         val cat = category(c.str("cat")); val pct = (c.long("percent") ?: 10).coerceIn(1, 100); val list = counted()
-        val span = (daysBetween(startDay(), today) + 1).coerceIn(1, 30); val from = addDays(today, 1 - span)
+        val span = (daysBetween(startDay(), today) + 1).coerceIn(7, 30); val from = addDays(today, 1 - span)
         val spent = list.filter { it.cat == cat && it.day in from..today }.sumOf(::out).coerceAtLeast(0); val month = mulDiv(spent * 30, pct, span * 100)
         val g = active(c.str("goal"))
         return buildJsonObject {
