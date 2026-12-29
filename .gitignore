@@ -28,3 +28,13 @@ android/keystore.properties
 
 # Plugin caches
 .impeccable/
+
+# Shared Kotlin core
+core/.gradle/
+core/.kotlin/
+core/build/
+core/kotlin-js-store/
+
+# The language model is fetched at build time, never committed
+*.gguf
+/models/

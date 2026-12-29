@@ -18,6 +18,8 @@
     "store:shots": "node tools/store-shots.mjs"
   },
   "devDependencies": {
+    "@supabase/supabase-js": "^2.121.0",
+    "esbuild": "^0.28.2",
     "playwright": "1.63.0"
   }
 }
