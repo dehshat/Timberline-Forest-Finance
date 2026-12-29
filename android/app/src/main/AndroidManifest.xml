@@ -2,7 +2,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- No INTERNET permission on purpose: the app runs from bundled assets. -->
+    <!-- Only for Together. MainActivity refuses every address but the server named at build time. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Added by libraries and not needed here. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
@@ -39,6 +42,19 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="text/plain" />
             </intent-filter>
+            <!-- An invitation to a shared world. The https form needs a verified domain, see docs/MULTIPLAYER_SETUP.md. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="timberline" android:host="invite" />
+            </intent-filter>
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="${inviteHost}" android:pathPrefix="/invite/" />
+            </intent-filter>
             <!-- Adds "Check in Timberline" to the menu that appears when text is selected in another app. -->
             <intent-filter android:label="@string/share_label">
                 <action android:name="android.intent.action.PROCESS_TEXT" />
@@ -46,6 +62,11 @@
                 <data android:mimeType="text/plain" />
             </intent-filter>
         </activity>
+
+        <!-- ML Kit reads screenshots on the phone. Its usage reporting is taken out, so nothing about a picture is sent. -->
+        <service android:name="com.google.android.datatransport.runtime.backends.TransportBackendDiscovery" tools:node="remove" />
+        <service android:name="com.google.android.datatransport.runtime.scheduling.jobscheduling.JobInfoSchedulerService" tools:node="remove" />
+        <receiver android:name="com.google.android.datatransport.runtime.scheduling.jobscheduling.AlarmManagerSchedulerBroadcastReceiver" tools:node="remove" />
 
         <receiver android:name=".WidgetProvider" android:exported="true" android:label="@string/widget_name">
             <intent-filter>

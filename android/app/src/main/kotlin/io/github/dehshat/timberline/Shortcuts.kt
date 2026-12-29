@@ -13,6 +13,7 @@ import androidx.core.graphics.drawable.IconCompat
 /** The two ways straight into the app: check a price, or log a spend. */
 object Shortcuts {
     const val CHECK = "io.github.dehshat.timberline.CHECK"
+    const val REVIEW = "io.github.dehshat.timberline.REVIEW"
     const val LOG = "io.github.dehshat.timberline.LOG"
 
     fun open(context: Context, action: String): Intent =

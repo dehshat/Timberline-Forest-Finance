@@ -34,8 +34,8 @@ import java.util.concurrent.FutureTask
 import java.util.concurrent.TimeUnit
 
 /**
- * Hosts the Timberline web app from bundled assets. The app never touches the network:
- * there is no INTERNET permission, and every request outside the bundled assets is refused.
+ * Hosts the Timberline web app from bundled assets. The only address it can reach is the Together server named at
+ * build time, and a build without one can't reach the network at all.
  */
 class MainActivity : ComponentActivity() {
 
@@ -72,6 +72,12 @@ class MainActivity : ComponentActivity() {
         if (uri == null) callJs("onFileError", "cancelled") else readText(uri)
     }
 
+    private val pickPicture = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri == null) callJs("onText", "") else PictureText.read(this, uri) { text -> callJs("onText", text) }
+    }
+
+    val smsPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted -> SmsGate.answered(this, granted) }
+
     private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (!granted) {
             callJs("onNotice", getString(R.string.notifications_off))
@@ -98,7 +104,7 @@ class MainActivity : ComponentActivity() {
                 domStorageEnabled = true
                 allowFileAccess = false
                 allowContentAccess = false
-                blockNetworkLoads = true
+                blockNetworkLoads = NET_HOST == null
                 mediaPlaybackRequiresUserGesture = true
                 setSupportZoom(false)
                 builtInZoomControls = false
@@ -185,6 +191,8 @@ class MainActivity : ComponentActivity() {
         when (intent.action) {
             Intent.ACTION_SEND -> if (intent.type?.startsWith("text/") == true) sharedText = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()?.take(2000)
             Intent.ACTION_PROCESS_TEXT -> sharedText = intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)?.toString()?.take(2000)
+            Intent.ACTION_VIEW -> sharedText = intent.dataString?.takeIf { INVITE.containsMatchIn(it) }
+            Shortcuts.REVIEW -> pendingAction = "review"
             Shortcuts.CHECK -> pendingAction = "check"
             Shortcuts.LOG -> pendingAction = "log"
         }
@@ -247,9 +255,23 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    fun pickImage() = runOnUiThread {
+        try {
+            pickPicture.launch(androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+        } catch (e: Exception) {
+            callJs("onText", "")
+        }
+    }
+
+    fun askForNotifications() {
+        if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+
     fun openFile() = runOnUiThread {
         try {
-            openDocument.launch(arrayOf("application/json", "text/plain", "application/octet-stream"))
+            openDocument.launch(arrayOf("application/json", "text/*", "application/octet-stream", "application/vnd.ms-excel"))
         } catch (e: Exception) {
             callJs("onFileError", "No app here can open files.")
         }
@@ -326,7 +348,8 @@ class MainActivity : ComponentActivity() {
             if (request.url.host == WebViewAssetLoader.DEFAULT_DOMAIN) {
                 return assetLoader.shouldInterceptRequest(request.url) ?: notFound()
             }
-            return notFound() // nothing outside the bundled app is ever loaded
+            if (NET_HOST != null && request.url.scheme == "https" && request.url.host == NET_HOST) return null
+            return notFound() // nothing else is ever loaded
         }
 
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
@@ -352,6 +375,8 @@ class MainActivity : ComponentActivity() {
     }
 
     companion object {
+        private val NET_HOST: String? = Uri.parse(BuildConfig.NET_URL).host
+        private val INVITE = Regex("invite/[A-Za-z0-9_-]{20,64}")
         private const val START_URL = "https://${WebViewAssetLoader.DEFAULT_DOMAIN}/assets/www/index.html"
         private const val NIGHT = 0xFF17302B.toInt()
         private const val MAX_IMPORT = 8 * 1024 * 1024

@@ -9,7 +9,10 @@
     <string name="channel_name">Evening check-in</string>
     <string name="channel_desc">One reminder a day to log your spending. It never shows amounts.</string>
     <string name="reminder_title">Evening check-in</string>
-    <string name="reminder_body">Log today\'s spending. Silas had something for you too.</string>
+    <string name="reminder_body">The fire\'s lit if you want to look in.</string>
     <string name="notifications_off">Notifications are off for Timberline, so the check-in can\'t show. You can turn them on in system settings.</string>
     <string name="share_failed">Couldn\'t share the picture.</string>
+    <string name="review_channel">Transactions to review</string>
+    <string name="review_channel_desc">Says that something is waiting. It never shows amounts or shops.</string>
+    <string name="review_text">You have a transaction waiting for review.</string>
 </resources>

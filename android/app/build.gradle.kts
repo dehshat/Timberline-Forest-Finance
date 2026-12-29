@@ -2,6 +2,7 @@ import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
+    alias(libs.plugins.ksp)
 }
 
 // Release signing comes from android/keystore.properties (never committed) or from environment
@@ -21,8 +22,20 @@ android {
         applicationId = "io.github.dehshat.timberline.trail"
         minSdk = 26
         targetSdk = 36
-        versionCode = 20
-        versionName = "6.0.0"
+        versionCode = 21
+        versionName = "9.0.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        // The Together server. The key is the public "publishable" one, which is safe to ship: the database decides
+        // what each person may see. Never put a service-role key here. Empty values build an app with Together switched off.
+        val netUrl = signingValue("netUrl", "TIMBERLINE_NET_URL").orEmpty()
+        val netKey = signingValue("netKey", "TIMBERLINE_NET_KEY").orEmpty()
+        val inviteHost = signingValue("inviteHost", "TIMBERLINE_INVITE_HOST").orEmpty()
+        require(!netKey.startsWith("sb_secret_") && "service_role" !in netKey) { "That is a secret key. Use the publishable key." }
+        buildConfigField("String", "NET_URL", "\"$netUrl\"")
+        buildConfigField("String", "NET_KEY", "\"$netKey\"")
+        buildConfigField("String", "INVITE_HOST", "\"$inviteHost\"")
+        manifestPlaceholders["inviteHost"] = inviteHost.ifEmpty { "timberline.invalid" }
     }
 
     signingConfigs {
@@ -35,6 +48,17 @@ android {
             }
         }
     }
+
+    // Two builds of the same app. "standard" has no SMS code or permission. "sms" can notice bank messages, and may only be
+    // published after Google Play approves its permissions declaration.
+    flavorDimensions += "messages"
+    productFlavors {
+        create("standard") { dimension = "messages"; isDefault = true }
+        create("sms") { dimension = "messages"; versionNameSuffix = "-sms" }
+    }
+
+    // The money engine is shared with the web build, so its source is compiled straight in.
+    sourceSets["main"].kotlin.directories.add("../../core/src/commonMain/kotlin")
 
     buildTypes {
         release {
@@ -95,7 +119,8 @@ abstract class SyncWebAssets : DefaultTask() {
         fs.sync {
             from(webDir)
             into(outputDir.dir("www"))
-            exclude("**/.DS_Store", "**/*.map")
+            // Android runs the Kotlin engine, so its JavaScript twin stays out.
+            exclude("**/.DS_Store", "**/*.map", "js/core/engine.mjs")
         }
     }
 }
@@ -103,6 +128,8 @@ abstract class SyncWebAssets : DefaultTask() {
 val syncWebAssets = tasks.register<SyncWebAssets>("syncWebAssets") {
     webDir.set(rootProject.layout.projectDirectory.dir("../web"))
 }
+
+ksp { arg("room.schemaLocation", "$projectDir/schemas") }
 
 androidComponents {
     onVariants { variant ->
@@ -114,4 +141,12 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.ktx)
     implementation(libs.androidx.webkit)
+    implementation(libs.androidx.room.runtime)
+    ksp(libs.androidx.room.compiler)
+    implementation(libs.androidx.datastore)
+    implementation(libs.kotlinx.serialization.json)
+    implementation(libs.mlkit.text)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.junit)
+    androidTestImplementation(libs.androidx.test.core)
 }

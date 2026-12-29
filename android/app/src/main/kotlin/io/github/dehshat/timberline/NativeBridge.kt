@@ -61,4 +61,45 @@ class NativeBridge(private val activity: MainActivity) {
 
     @JavascriptInterface
     fun shareText(text: String?) = activity.shareText(text.orEmpty())
+
+    /* ---------- records ---------- */
+
+    private val core = Core.get(activity)
+
+    @JavascriptInterface
+    fun coreOpen(): String = core.open()
+
+    @JavascriptInterface
+    fun core(command: String?): String = core.call(command.orEmpty())
+
+    @JavascriptInterface
+    fun coreRaw(): String = core.raw()
+
+    @JavascriptInterface
+    fun coreReset() = core.reset()
+
+    /* ---------- bank messages, only in the SMS build ---------- */
+
+    /** "null" in the standard build, which has no SMS code or permission. */
+    @JavascriptInterface
+    fun smsState(): String = SmsGate.state(activity)
+
+    @JavascriptInterface
+    fun setSms(on: Boolean) = activity.runOnUiThread { SmsGate.set(activity, on) }
+
+    /** Picks one picture and reads its text on the phone. The page hears back through TimberlineBridge.onText. */
+    @JavascriptInterface
+    fun pickImage() = activity.pickImage()
+
+    /* ---------- Together ---------- */
+
+    /** The address and public key of the Together server, or empty when this build has none. */
+    @JavascriptInterface
+    fun netConfig(): String = org.json.JSONObject().put("url", BuildConfig.NET_URL).put("key", BuildConfig.NET_KEY).put("invite", BuildConfig.INVITE_HOST).toString()
+
+    @JavascriptInterface
+    fun secret(id: String?): String = core.secret(id.orEmpty().take(80))
+
+    @JavascriptInterface
+    fun keepSecret(id: String?, text: String?): Boolean = core.keepSecret(id.orEmpty().take(80), text.orEmpty())
 }

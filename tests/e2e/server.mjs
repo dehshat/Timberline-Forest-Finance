@@ -25,7 +25,7 @@ export async function start() {
     // One page at a time. Software-rendered 3D in a forgotten page starves the next test.
     async page({ seed, init, raw, view, home, query = '' } = {}) {
       await open?.close(); const ctx = open = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, ...view });
-      const p = await ctx.newPage(); p.setDefaultTimeout(20000); p.problems = [];
+      const p = await ctx.newPage(); p.setDefaultTimeout(process.env.E2E_SLOW ? 90000 : 20000); p.problems = [];
       p.on('pageerror', e => p.problems.push(e.message)); p.on('console', m => { if (m.type() === 'error') p.problems.push(m.text()); });
       p.on('request', r => { if (!r.url().startsWith('http://127.0.0.1') && !/^(data|blob):/.test(r.url())) p.problems.push('outside request: ' + r.url()); });
       if (init) await p.addInitScript(init);

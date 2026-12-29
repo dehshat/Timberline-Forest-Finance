@@ -4,8 +4,8 @@
 const N = () => globalThis.TimberlineNative;
 export const isAndroid = () => !!N();
 
-let fileWaiter = null;
-const handlers = { back: () => false, shared: () => {}, resume: () => {}, notice: () => {} };
+let fileWaiter = null, textWaiter = null;
+const handlers = { back: () => false, shared: () => {}, resume: () => {}, notice: () => {}, sms: () => {} };
 
 globalThis.TimberlineBridge = {
   // Returns true when the web app handled the back press (closed a sheet or changed tab).
@@ -15,6 +15,8 @@ globalThis.TimberlineBridge = {
   onShared: text => handlers.shared(text),
   onResume: () => handlers.resume(),
   onNotice: msg => handlers.notice(msg),
+  onText: text => { const w = textWaiter; textWaiter = null; w?.(text); },
+  onSms: state => handlers.sms(JSON.parse(state)),
   setInsets: (top, bottom) => {
     const s = document.documentElement.style;
     s.setProperty('--nat-top', top + 'px');
@@ -26,6 +28,11 @@ export function onBack(fn) { handlers.back = fn; }
 export function onShared(fn) { handlers.shared = fn; }
 export function onResume(fn) { handlers.resume = fn; }
 export function onNotice(fn) { handlers.notice = fn; }
+export function onSms(fn) { handlers.sms = fn; }
+// The words in one picture the person picks. Empty when they back out or nothing could be read.
+export function readPicture() { return new Promise(done => { textWaiter?.(''); textWaiter = done; N().pickImage(); }); }
+export const smsState = () => { try { return N()?.smsState ? JSON.parse(N().smsState()) : null; } catch (e) { return null; } };
+export const setSms = on => N()?.setSms?.(on);
 // Tells the Android shell the first screen is drawn, so it can drop the launch screen.
 export function ready() { try { N()?.ready?.(); } catch (e) { /* optional */ } }
 
