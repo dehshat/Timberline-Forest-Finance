@@ -17,6 +17,7 @@ tools/ai/fetch.sh model
 signed=no; { [ -f android/keystore.properties ] || [ -n "${TIMBERLINE_KEYSTORE:-}" ]; } && signed=yes
 g() { (cd android && ./gradlew --no-configuration-cache "$@"); }
 g assembleStandardDebug assembleStandardRelease -Ppip=apk
+mkdir -p android/pip_pack/src/main/assets/pip; for f in model.gguf model.json; do ln -f android/.pip/assets/pip/$f android/pip_pack/src/main/assets/pip/$f 2>/dev/null || cp -f android/.pip/assets/pip/$f android/pip_pack/src/main/assets/pip/$f; done
 g bundleStandardRelease bundleSmsRelease -Ppip=pack
 
 # The model is read straight from the APK when it starts on a 32-byte boundary. Android's own tools only promise 4, so the APK is
@@ -45,6 +46,13 @@ tool=android/.pip/bundletool.jar; sum=$(cat tools/bundletool.sha256)
 echo "$sum  $tool" | sha256sum -c --status 2>/dev/null || curl -fsSL --retry 3 -o $tool https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar
 echo "$sum  $tool" | sha256sum -c
 for a in "$out"/*.aab; do java -jar $tool validate --bundle="$a" >/dev/null; echo "valid bundle: $(basename "$a")"; done
+# What Google Play would send to one ordinary phone, and whether the model reaches it uncompressed.
+echo '{"supportedAbis":["arm64-v8a"],"supportedLocales":["en"],"screenDensity":420,"sdkVersion":35}' > android/.pip/phone.json
+java -jar $tool build-apks --overwrite --bundle="$(ls "$out"/*-standard*.aab)" --output=android/.pip/phone.apks --device-spec=android/.pip/phone.json --ks="$dk" --ks-pass=pass:android --ks-key-alias=androiddebugkey --key-pass=pass:android >/dev/null
+echo "download from Google Play for a 64-bit phone, bytes (smallest, largest):"; java -jar $tool get-size total --apks=android/.pip/phone.apks | tail -1
+rm -rf android/.pip/phone; mkdir android/.pip/phone; unzip -q android/.pip/phone.apks -d android/.pip/phone
+found=no; for a in android/.pip/phone/*/*.apk; do unzip -v "$a" | grep "model.gguf" && found=yes && unzip -v "$a" | grep "model.gguf" | grep -q Stored || true; done; rm -rf android/.pip/phone android/.pip/phone.apks
+[ $found = yes ] || { echo "The bundle has no model in it." >&2; exit 1; }
 perms() { "$bt/aapt2" dump permissions "$1"; }
 if perms "$out/timberline-$ver-testing.apk" | grep -i sms; then echo "The standard build asks for messages." >&2; exit 1; fi
 if java -jar $tool dump manifest --bundle="$(ls "$out"/*-standard*.aab)" | grep -i "permission.*SMS"; then echo "The standard bundle asks for messages." >&2; exit 1; fi

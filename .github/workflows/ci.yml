@@ -115,6 +115,8 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Start a real Supabase
+        env:
+          SUPABASE_INTERNAL_IMAGE_REGISTRY: ghcr.io   # the default registry limits how much GitHub's shared machines may fetch
         run: npm run -s backend:start | grep -o '{"DB_URL.*}' | node -e "const d=JSON.parse(require('fs').readFileSync(0));console.log('NET_KEY='+d.PUBLISHABLE_KEY+'\nNET_SERVICE='+d.SECRET_KEY)" >> "$GITHUB_ENV"
       - run: npm run backend:test
       - name: Two people in two browsers
