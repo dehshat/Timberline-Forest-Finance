@@ -47,7 +47,7 @@ export function terrainOf(bp) {
 export const stageOf = (i, n) => (n < 2 ? 0.5 : cm(0.06 + 0.86 * i / (n - 1)));
 
 export function layout(bp) {
-  const g = terrainOf(bp), r = rng(bp.seed), settlement = bp.theme === 'settlement', out = [], taken = [[0, 4.5, 2.6]], removed = new Set(bp.removed);
+  const g = terrainOf(bp), r = rng(bp.seed), settlement = bp.theme === 'settlement' || bp.theme === 'interior', out = [], taken = [[0, 4.5, 2.6]], removed = new Set(bp.removed);
   const free = (x, z, m) => g.edge(x, z) > m * 0.62 + 0.7 && taken.every(([a, b, c]) => (a - x) * (a - x) + (b - z) * (b - z) > (c + m) * (c + m));
   const place = (k, i) => {
     const [m, where] = need(k); let best = null, score = -1e9;

@@ -13,13 +13,13 @@ import { BUILDINGS } from './blueprint.js';
 // Ground colours: low ground, high ground, steep rock, shore, path.
 const SOIL = {
   japan: ['#5f8248', '#8ba85a', '#7b7d7a', '#b5a884', '#c5b48c'], savanna: ['#b08a45', '#d9b765', '#a3714a', '#c49a5c', '#d8b477'], bali: ['#4f8a4a', '#84b35a', '#8a7b68', '#eed9a4', '#e2c793'], motorcycle: ['#7c8250', '#a89a63', '#8d7664', '#b49b74', '#77736c'], harbour: ['#5b7a68', '#87a37c', '#707a80', '#b9b39c', '#a6a090'],
-  gaming: ['#5a4152', '#6e4f60', '#3d3142', '#5a4152', '#5a4152'], home: ['#6a9a50', '#a0c064', '#8d8a7c', '#b5a884', '#d2bb90'], reef: ['#c9b98a', '#e2d3a2', '#5f7f86', '#c9b98a', '#d8c896'], study: ['#53793f', '#86a052', '#7b7d7a', '#a8966c', '#b89c70'], business: ['#8a9a68', '#aab27c', '#8b8a84', '#b9ac8e', '#c9bda2'],
+  gaming: ['#5a4152', '#6e4f60', '#3d3142', '#5a4152', '#5a4152'], interior: ['#8a5f42', '#a5744d', '#5f422f', '#8a5f42', '#8a5f42'], home: ['#6a9a50', '#a0c064', '#8d8a7c', '#b5a884', '#d2bb90'], reef: ['#c9b98a', '#e2d3a2', '#5f7f86', '#c9b98a', '#d8c896'], study: ['#53793f', '#86a052', '#7b7d7a', '#a8966c', '#b89c70'], business: ['#8a9a68', '#aab27c', '#8b8a84', '#b9ac8e', '#c9bda2'],
   alpine: ['#4f7a4e', '#8fa868', '#7d858c', '#a49c86', '#ad9a76'], meadow: ['#6b9a4c', '#a9c25e', '#8a8a7a', '#b8a77e', '#c8b184'], settlement: ['#4d7a4a', '#7fa254', '#767f80', '#ab9c78', '#bda27a'],
 };
 // What grows where, and how likely each is.
 const GROWS = {
   japan: [['cherry', 5], ['pine', 3], ['maple', 2], ['bamboo', 2], ['shrub', 2], ['rock', 1]], savanna: [['acacia', 4], ['shrub', 3], ['rock', 1], ['baobab', 0.7]], bali: [['palm', 6], ['shrub', 3], ['broadleaf', 2], ['rock', 0.6]], motorcycle: [['pine', 4], ['shrub', 2], ['rock', 2]], harbour: [['pine', 2], ['rock', 3], ['shrub', 3], ['birch', 1]],
-  gaming: [], home: [['broadleaf', 4], ['birch', 2], ['shrub', 3]], reef: [['coral', 4], ['kelp', 4], ['brain', 2], ['rock', 2]], study: [['maple', 3], ['broadleaf', 3], ['birch', 2], ['shrub', 2]], business: [['broadleaf', 4], ['shrub', 3]], alpine: [['spruce', 6], ['pine', 3], ['rock', 2], ['shrub', 1]], meadow: [['broadleaf', 3], ['birch', 3], ['shrub', 3], ['rock', 0.6]], settlement: [['pine', 4], ['birch', 2], ['broadleaf', 2], ['shrub', 2], ['rock', 0.8]],
+  gaming: [], interior: [], home: [['broadleaf', 4], ['birch', 2], ['shrub', 3]], reef: [['coral', 4], ['kelp', 4], ['brain', 2], ['rock', 2]], study: [['maple', 3], ['broadleaf', 3], ['birch', 2], ['shrub', 2]], business: [['broadleaf', 4], ['shrub', 3]], alpine: [['spruce', 6], ['pine', 3], ['rock', 2], ['shrub', 1]], meadow: [['broadleaf', 3], ['birch', 3], ['shrub', 3], ['rock', 0.6]], settlement: [['pine', 4], ['birch', 2], ['broadleaf', 2], ['shrub', 2], ['rock', 0.8]],
 };
 const WATERS = { bali: ['#2f8f9c', '#8fe0d2'], savanna: ['#5d8f88', '#a9cbb0'], harbour: ['#2c5f74', '#7fb0b8'], japan: ['#3a7f88', '#9fd2cc'], default: ['#34788a', '#93cbc8'] };
 const GEO = {}; // plants are built once and shared by every island

@@ -47,9 +47,10 @@ export const THEMES = {
   business: theme('Business', 'town', ['market_stall', 'workshop', 'well', 'windmill', 'office'], ['cat', 'dog', 'butterfly'], 'bright_noon', 'fireworks', { vegetationDensity: 0.3 }),
   alpine: theme('Mountains', 'mountain', ['signpost', 'bench', 'campfire', 'cabin', 'hot_spring', 'telescope'], ['goat', 'eagle', 'fox'], 'golden_hour', 'aurora', { river: true, vegetationDensity: 0.6 }),
   meadow: theme('Somewhere new', 'grassland', ['signpost', 'flower_bed', 'wooden_bridge', 'treehouse', 'windmill', 'lantern_line'], ['hare', 'butterfly', 'deer'], 'golden_hour', 'lantern_festival', { river: true }),
+  interior: theme('Inside', 'room', ['lounge_chair', 'study_desk', 'game_shelf', 'furniture', 'gallery'], ['cat'], 'moonlit', 'fireworks', { hills: false, vegetationDensity: 0 }),
   settlement: theme('Home', 'forest', ['campfire', 'home', 'garden_bed', 'vault', 'map_table', 'gallery', 'achievements'], ['hare', 'butterfly'], 'clock', 'lantern_festival', { river: true, vegetationDensity: 0.5 }),
 };
-export const pickable = Object.keys(THEMES).filter(k => k !== 'settlement');
+export const pickable = Object.keys(THEMES).filter(k => !['settlement', 'interior'].includes(k));
 
 /* ---------- validation: model output, shared worlds and backups all come through here ---------- */
 const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -107,7 +108,7 @@ export function readWish(wish) {
   return { matched: top > 0, name, blueprint: validate({ schemaVersion: 1, generatorVersion: 1, worldName: name, theme: best, seed: hashStr(raw.toLowerCase() || best) >>> 1, terrain: { ...T.terrain, river: T.terrain.river || has('river'), waterfall: T.terrain.waterfall || has('waterfall') }, lighting: { style: has('night') ? 'moonlit' : T.light }, wildlife: [...new Set([...seen, ...T.wildlife])], buildings: [...T.buildings, ...extra], numberOfMembers: Math.min(8, Math.max(1, n)), specialEvent: T.event }).blueprint, shared: /\b(friends|together|we |us |our |family|group|crew)\b/.test(t) };
 }
 export function nameFrom(wish) {
-  const s = String(wish).replace(/[.!?]+$/, '').replace(/^\s*(i|we)('d| would)?\s*(really )?(want|like|love|hope|plan|need|wish)?\s*(to )?(be able to )?(go on|go to|travel to|visit|buy|get|save for|save up for|build|see|own|start|do|have|take|learn)?\s*(a|an|my|our|the|some)?\s*(first )?/i, '').replace(/\s+(with (my|our|some|the)?\s*(friends|family|crew)).*$/i, '').split(/,| and | so that | because /i)[0].trim();
+  const s = String(wish).replace(/[.!?]+$/, '').replace(/^\s*(i|we)('d| would)?\s*(really )?(want|like|love|hope|plan|need|wish)?\s*(to )?(be able to )?(go on|go to|travel to|visit|buy|get|save for|save up for|build|see|own|start|do|have|take|learn)?\s*(a|an|my|our|the|some)?\s*(first )?/i, '').replace(/\s+with .*$/i, '').split(/,| and | so that | because /i)[0].trim();
   if (!s || s.length > 32) return ''; return s[0].toUpperCase() + s.slice(1);
 }
 export const forTheme = (k, name, seed, members = 1) => validate({ schemaVersion: 1, generatorVersion: 1, theme: k, worldName: name, seed, numberOfMembers: members }).blueprint;
