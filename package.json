@@ -1,8 +1,8 @@
 {
   "name": "timberline",
-  "version": "6.0.0",
+  "version": "9.0.0",
   "private": true,
-  "description": "Offline savings goals and expense log inside a 3D mountain valley.",
+  "description": "Savings goals that grow into 3D worlds, alone or with friends. Records stay on the phone.",
   "license": "UNLICENSED",
   "type": "module",
   "engines": {
@@ -16,7 +16,11 @@
     "android:debug": "cd android && ./gradlew assembleDebug",
     "android:release": "cd android && ./gradlew assembleRelease bundleRelease",
     "store:shots": "node tools/store-shots.mjs",
-    "core": "cd core && gradle jvmTest jsNodeTest jsNodeProductionLibraryDistribution && cd .. && node tools/bundle.mjs core"
+    "core": "cd core && gradle jvmTest jsNodeTest jsNodeProductionLibraryDistribution && cd .. && node tools/bundle.mjs core",
+    "backend:start": "DO_NOT_TRACK=1 npx --yes supabase@3.8.0 start -x studio,storage-api,imgproxy,edge-runtime,logflare,vector,supavisor,postgres-meta",
+    "backend:stop": "DO_NOT_TRACK=1 npx --yes supabase@3.8.0 stop --no-backup",
+    "backend:test": "node --test --test-concurrency=1 tests/backend/together.test.mjs tests/backend/account.test.mjs",
+    "backend:screens": "node --test tests/backend/screens.e2e.mjs"
   },
   "devDependencies": {
     "@supabase/supabase-js": "^2.121.0",

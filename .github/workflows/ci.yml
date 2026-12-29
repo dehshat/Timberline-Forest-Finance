@@ -104,6 +104,24 @@ jobs:
           path: android/screens
           if-no-files-found: ignore
 
+  backend:
+    name: Together's server
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Start a real Supabase
+        run: npm run -s backend:start | grep -o '{"DB_URL.*}' | node -e "const d=JSON.parse(require('fs').readFileSync(0));console.log('NET_KEY='+d.PUBLISHABLE_KEY+'\nNET_SERVICE='+d.SECRET_KEY)" >> "$GITHUB_ENV"
+      - run: npm run backend:test
+      - name: Two people in two browsers
+        run: |
+          npx playwright install --with-deps chromium
+          E2E_SLOW=1 FLAT=1 npm run backend:screens
+
   pip:
     name: Pip's model on Android
     runs-on: ubuntu-latest

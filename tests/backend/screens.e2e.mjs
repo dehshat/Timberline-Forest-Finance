@@ -2,12 +2,13 @@
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { start } from '../e2e/server.mjs';
+import { codeFor } from './mail.mjs';
 
 const NET = { url: process.env.NET_URL || 'http://127.0.0.1:54321', key: process.env.NET_KEY }; assert.ok(NET.key, 'set NET_KEY');
 let app; before(async () => { app = await start(); }); after(() => app.stop()); const run = Date.now().toString(36);
 async function open(name) { const p = await app.page({ home: true, keep: true, query: process.env.FLAT ? '&flat' : '', init: `window.TIMBERLINE_NET=${JSON.stringify(NET)}` }); await p.evaluate(n => { const T = tl; T.prefs.quality = 'low'; T.prefs.ready = true; T.prefs.name = n; T.save(); T.do('settings', { currency: 'INR' }); }, name); await p.reload(); await p.waitForFunction(() => window.tl?.booted); return p; }
-async function signUp(p, name) { await p.click('#sides [data-side=together]'); await p.waitForSelector('#em'); await p.fill('#nm', name); await p.fill('#em', `${name.toLowerCase()}-${run}@example.com`); await p.fill('#pw', 'correct horse 9'); await p.click('dialog [data-a=go]'); await p.click('dialog [data-a=y]'); }
-const has = (p, t) => p.waitForFunction(x => document.body.innerText.includes(x), t);
+async function signUp(p, name) { const email = `${name.toLowerCase()}-${run}@example.com`; await p.click('#sides [data-side=together]'); await p.waitForSelector('#em'); await p.fill('#nm', name); await p.fill('#em', email); await p.fill('#pw', 'correct horse 9'); await p.click('dialog [data-a=go]'); if (!process.env.NET_OPEN) { await p.waitForSelector('dialog #cd'); await p.fill('#cd', await codeFor(email)); await p.click('dialog [data-a=go]'); } await p.click('dialog [data-a=y]'); }
+const has = (p, t) => p.waitForFunction(x => document.body.innerText.includes(x), t).catch(async () => { throw new Error(`no "${t}" in: ${(await p.evaluate(() => (document.querySelector('dialog') || document.body).innerText)).slice(0, 900)}`); });
 const step = p => p.evaluate(() => tl.world?.step(4, 0.05));
 
 test('two phones, one world', { timeout: 110000 }, async () => {
@@ -27,4 +28,19 @@ test('two phones, one world', { timeout: 110000 }, async () => {
   // Ben goes offline, saves, comes back: the saving follows and Ben is shown as away in between.
   await b.keyboard.press('Escape'); await b.context().setOffline(true); await b.evaluate(() => { tl.do('record', { kind: 'SAVE', amount: 2500000, goal: tl.prefs.links[tl.net.world.id] }); }); assert.equal(await b.evaluate(() => tl.goal(tl.prefs.links[tl.net.world.id]).saved), 5000000); await b.context().setOffline(false); await a.waitForFunction(() => tl.net.world.readiness === 50, null, { timeout: 40000 });
   await b.close(); await a.waitForFunction(() => tl.net.here.length === 0, null, { timeout: 40000 }); for (const p of [a]) assert.deepEqual(p.problems.filter(x => !/Failed to load resource|WebSocket|ERR_INTERNET/.test(x)), []);
+});
+
+test('votes, gifts, commitments, reporting, blocking, handing over and leaving', { timeout: 110000 }, async () => {
+  const flat = process.env.FLAT; process.env.FLAT = '1'; const [a, b] = await Promise.all([open('Uma'), open('Vik')]); if (!flat) delete process.env.FLAT; await signUp(a, 'Uma'); await signUp(b, 'Vik'); const tap = (p, k) => p.click(`dialog [data-a="${k}"]`), at = (p, f) => p.waitForFunction(f);
+  const id = await a.evaluate(async () => { const { forTheme } = await import('./js/engine/blueprint.js'); return tl.net.call('create_world', { name: 'Goa', destination: 'Goa', blueprint: forTheme('bali', 'Goa', 4), target: 1000000, consent: true }); }); const inv = await a.evaluate(async id => tl.net.call('create_invitation', { world: id }), id); await b.evaluate(async s => tl.net.call('join_world', { secret: s, target: 1000000, consent: true }), inv.token);
+  for (const p of [a, b]) { await p.evaluate(async id => { await tl.net.refresh(); tl.prefs.ready = true; await tl.go('shared', id); }, id); await at(p, () => tl.net.world?.members.length === 2); } for (const p of [a, b]) await at(p, () => tl.net.here.length === 1);
+  const uma = await a.evaluate(() => tl.net.user.id), vik = await b.evaluate(() => tl.net.user.id);
+  await a.evaluate(() => tl.go('plan')); await tap(a, 'ask'); await a.fill('#o', 'Train'); await tap(a, 'ok'); await has(a, 'Add at least two choices.'); await a.fill('#o', 'Train\nCar'); await tap(a, 'ok'); await b.evaluate(() => tl.go('plan')); await has(b, 'What should we decide?'); await b.click('dialog [data-v$=":1"]'); await at(a, () => Object.values(tl.net.world.polls[0].votes)[0] === 1); await a.click('dialog [data-c]'); await at(b, () => tl.net.world.polls[0].closed);
+  await a.evaluate(() => tl.go('group')); await tap(a, `m:${vik}`); await a.click('[data-g=cocoa]'); await at(b, () => tl.net.world.gifts.length === 1);
+  await a.evaluate(() => tl.go('group')); await tap(a, `m:${vik}`); await tap(a, 'rep'); await tap(a, 'r3'); await has(a, 'Reported');
+  await b.evaluate(() => tl.go('group')); await tap(b, 'share'); await b.fill('#t', '20000'); await tap(b, 'ok'); await has(b, 'The group will see that it went up'); await tap(b, 'y'); await at(a, () => tl.net.world.activity.some(x => x.kind === 'raised')); await tap(b, 'share'); await tap(b, 'pz'); await at(a, () => tl.net.world.members.some(m => m.status === 'paused'));
+  await b.evaluate(() => tl.go('chat')); await b.fill('#ms', 'spam spam'); await tap(b, 'send'); await at(a, () => tl.net.world.messages.length === 1); await a.evaluate(() => tl.go('chat')); await a.click('dialog [data-m]'); await a.click('[data-f=agree]'); await at(b, () => Object.keys(tl.net.world.messages[0].reactions).length === 1);
+  await a.evaluate(() => tl.go('group')); await tap(a, `m:${vik}`); await tap(a, 'bl'); await tap(a, 'y'); await at(a, () => !tl.net.world.messages.length); await a.waitForSelector('dialog', { state: 'detached' }).catch(() => {});
+  await a.evaluate(() => tl.go('group')); await tap(a, 'leave'); await has(a, 'Hand it over first'); await tap(a, `h:${vik}`); await tap(a, 'y'); await at(b, () => tl.net.world.owner === tl.net.user.id); await a.evaluate(() => tl.go('group')); await tap(a, 'leave'); await tap(a, 'y'); await at(b, () => tl.net.world.members.length === 1); await at(a, () => tl.prefs.side === 'solo' && !tl.net.world);
+  await b.keyboard.press('Escape'); await b.click('#who'); await tap(b, 'acct'); await tap(b, 'del'); const y = await b.$('dialog [data-a=y]'); await y.click(); await at(b, () => !tl.net.user); assert.ok(uma); for (const p of [a, b]) assert.deepEqual(p.problems.filter(x => !/Failed to load resource|WebSocket/.test(x)), []);
 });

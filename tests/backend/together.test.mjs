@@ -7,10 +7,12 @@ import { createClient } from '@supabase/supabase-js';
 import { forTheme } from '../../web/js/engine/blueprint.js';
 
 const URL = process.env.NET_URL || 'http://127.0.0.1:54321', KEY = process.env.NET_KEY, SERVICE = process.env.NET_SERVICE; const run = Date.now().toString(36);
-assert.ok(KEY, 'set NET_KEY to the local publishable key');
+assert.ok(KEY && SERVICE, 'set NET_KEY and NET_SERVICE to the local keys');
 const client = k => createClient(URL, k || KEY, { auth: { persistSession: false } });
 const day = new Date().toISOString().slice(0, 10), bp = forTheme('savanna', 'Kenya', 9, 4);
-async function person(name) { const c = client(), { data, error } = await c.auth.signUp({ email: `${name}-${run}-${Math.random().toString(36).slice(2, 7)}@example.com`, password: 'correct horse 9', options: { data: { name } } }); assert.ifError(error); const call = async (fn, args) => { const r = await c.rpc(fn, args); if (r.error) throw Object.assign(new Error(r.error.message), { code: r.error.hint || r.error.code }); return r.data; }; await call('save_profile', { accept_terms: true }); return { c, id: data.user.id, name, call }; }
+const admin = SERVICE && client(SERVICE);
+// Accounts are made ready confirmed. Signing up with an emailed code has its own test in account.test.mjs.
+async function person(name) { const c = client(), email = `${name}-${run}-${Math.random().toString(36).slice(2, 7)}@example.com`.toLowerCase(), password = 'correct horse 9'; const made = await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { name } }); assert.ifError(made.error); const { data, error } = await c.auth.signInWithPassword({ email, password }); assert.ifError(error); const call = async (fn, args) => { const r = await c.rpc(fn, args); if (r.error) throw Object.assign(new Error(r.error.message), { code: r.error.hint || r.error.code }); return r.data; }; await call('save_profile', { accept_terms: true }); return { c, id: data.user.id, name, call }; }
 const world = (p, more = {}) => p.call('create_world', { name: 'Kenya together', destination: 'Masai Mara', blueprint: bp, target: 100000, consent: true, ...more });
 async function group(n, more) { const all = []; for (let i = 0; i < n; i++) all.push(await person('P' + i)); const w = await world(all[0], more), inv = await all[0].call('create_invitation', { world: w }); for (const p of all.slice(1)) { const r = await p.call('join_world', { secret: inv.token, target: 100000, consent: true }); assert.equal(r.world, w, JSON.stringify(r)); } return { w, inv, all }; }
 const says = code => e => { assert.equal(e.code, code, e.message); return true; };
