@@ -129,8 +129,6 @@ val syncWebAssets = tasks.register<SyncWebAssets>("syncWebAssets") {
     webDir.set(rootProject.layout.projectDirectory.dir("../web"))
 }
 
-ksp { arg("room.schemaLocation", "$projectDir/schemas") }
-
 androidComponents {
     onVariants { variant ->
         variant.sources.assets?.addGeneratedSourceDirectory(syncWebAssets, SyncWebAssets::outputDir)

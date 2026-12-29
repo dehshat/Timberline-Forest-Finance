@@ -53,7 +53,7 @@ abstract class VaultDao {
     }
 }
 
-@Database(entities = [LedgerRow::class, RecordRow::class], version = 1, exportSchema = true)
+@Database(entities = [LedgerRow::class, RecordRow::class], version = 1, exportSchema = false)
 abstract class VaultDb : RoomDatabase() {
     abstract fun dao(): VaultDao
 }
