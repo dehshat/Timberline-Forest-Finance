@@ -15,7 +15,8 @@
     "serve": "python3 -m http.server 8080 --directory web",
     "android:debug": "cd android && ./gradlew assembleDebug",
     "android:release": "cd android && ./gradlew assembleRelease bundleRelease",
-    "store:shots": "node tools/store-shots.mjs"
+    "store:shots": "node tools/store-shots.mjs",
+    "core": "cd core && gradle jvmTest jsNodeTest jsBrowserProductionLibraryDistribution && cd .. && node tools/bundle.mjs core"
   },
   "devDependencies": {
     "@supabase/supabase-js": "^2.121.0",

@@ -40,7 +40,7 @@ export function ranger() {
 
 /* ---------- four-legged animals ---------- */
 // s size, body [length, girth], leg height, neck rise, colours, ears, tail and extras
-function quad({ s = 1, len = 1, girth = 0.3, leg = 0.4, neck = 0.15, c, belly, tip, ears = 'tri', tail = 'brush', head = 0.24, snout = 0.22, sock, spots, horns, hump = 0, gait = 9 }) {
+export function quad({ s = 1, len = 1, girth = 0.3, leg = 0.4, neck = 0.15, c, belly, tip, ears = 'tri', tail = 'brush', head = 0.24, snout = 0.22, sock, spots, horns, hump = 0, gait = 9 }) {
   const g = new T.Group(), b = new T.Group(); g.add(b); g.scale.setScalar(s);
   const y = leg + girth * 0.75, dark = new T.Color(c).multiplyScalar(0.72).getStyle(), P = [];
   P.push(part(G.ball(1, 2), [belly || dark, c], [0, y, -len * 0.16], [0, 0, 0], [girth, girth * 1.02, len * 0.42]), part(G.ball(1, 2), [belly || dark, c], [0, y + girth * 0.08 + hump, len * 0.2], [0, 0, 0], [girth * 0.92, girth * (1.02 + hump), len * 0.34]));
@@ -66,7 +66,7 @@ function quad({ s = 1, len = 1, girth = 0.3, leg = 0.4, neck = 0.15, c, belly, t
 }
 
 /* ---------- birds ---------- */
-function bird({ s = 1, c, belly, wing, beak = '#e9a23b', beakL = 0.2, legs = 0, tufts, crest, fly = 0, span = 0.7, face }) {
+export function bird({ s = 1, c, belly, wing, beak = '#e9a23b', beakL = 0.2, legs = 0, tufts, crest, fly = 0, span = 0.7, face }) {
   const g = new T.Group(), b = new T.Group(); g.add(b); g.scale.setScalar(s);
   const y = 0.34 + legs;
   const P = [part(G.ball(1, 2), [belly, c], [0, y, 0], [0.35, 0, 0], [0.24, 0.32, 0.27]), part(G.ball(0.2, 2), c, [0, y + 0.42, 0.1]), part(G.cone(0.055, beakL, 5), beak, [0, y + 0.4, 0.27 + beakL / 2], [1.571, 0, 0]), ...eye(0.1, y + 0.47, 0.25, 0.04), part(G.box(0.2, 0.04, 0.34), wing, [0, y - 0.12, -0.34], [0.5, 0, 0])];
