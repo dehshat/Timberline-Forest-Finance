@@ -1,11 +1,13 @@
 name: Release build
 
-# Builds the signed APK and the Play bundle. Needs four repository secrets:
-# TIMBERLINE_KEYSTORE_BASE64, TIMBERLINE_KEYSTORE_PASSWORD, TIMBERLINE_KEY_ALIAS, TIMBERLINE_KEY_PASSWORD.
-# See store/release-guide.md.
+# Makes the testing APK with its ZIP, the release APK, the standard bundle and the SMS candidate bundle, and tries the APKs on an
+# emulator. It never publishes anything. With these repository secrets the release files are signed; without them the bundles are
+# unsigned: TIMBERLINE_KEYSTORE_BASE64, TIMBERLINE_KEYSTORE_PASSWORD, TIMBERLINE_KEY_ALIAS, TIMBERLINE_KEY_PASSWORD.
+# Together is switched on by the repository variables TIMBERLINE_NET_URL, TIMBERLINE_NET_KEY and TIMBERLINE_INVITE_HOST.
 
 on:
   workflow_dispatch:
+  workflow_call:
   push:
     tags: ['v*']
 
@@ -13,43 +15,65 @@ permissions:
   contents: read
 
 jobs:
-  release:
+  files:
+    name: Build and try
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-      - run: npm test
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 21
       - uses: android-actions/setup-android@v4
         with:
-          packages: platforms;android-37.0 build-tools;37.0.0
+          packages: platforms;android-37.0 build-tools;37.0.0 ndk;28.2.13676358
       - uses: gradle/actions/setup-gradle@v6
+      - name: Make room
+        run: sudo rm -rf /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/.ghcup; df -h /
+      - uses: actions/cache@v5
+        with:
+          path: |
+            android/.pip/assets
+            android/.pip/jniLibs
+          key: pip-${{ hashFiles('tools/ai/model.json', 'tools/ai/native.sh', 'tools/ai/fetch.sh', 'android/app/src/main/cpp/**') }}
       - name: Restore the upload key
         env:
           KEYSTORE_BASE64: ${{ secrets.TIMBERLINE_KEYSTORE_BASE64 }}
         run: |
-          if [ -z "$KEYSTORE_BASE64" ]; then
-            echo "::error::Add the TIMBERLINE_KEYSTORE_BASE64 secret first. See store/release-guide.md."
-            exit 1
-          fi
+          if [ -z "$KEYSTORE_BASE64" ]; then echo "::notice::No signing key is set, so the bundles will be unsigned."; exit 0; fi
           echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/upload.jks"
           echo "TIMBERLINE_KEYSTORE=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
-      - name: Build signed APK and bundle
-        working-directory: android
+      - name: Build
         env:
           TIMBERLINE_KEYSTORE_PASSWORD: ${{ secrets.TIMBERLINE_KEYSTORE_PASSWORD }}
           TIMBERLINE_KEY_ALIAS: ${{ secrets.TIMBERLINE_KEY_ALIAS }}
           TIMBERLINE_KEY_PASSWORD: ${{ secrets.TIMBERLINE_KEY_PASSWORD }}
-        run: ./gradlew assembleRelease bundleRelease
+          TIMBERLINE_NET_URL: ${{ vars.TIMBERLINE_NET_URL }}
+          TIMBERLINE_NET_KEY: ${{ vars.TIMBERLINE_NET_KEY }}
+          TIMBERLINE_INVITE_HOST: ${{ vars.TIMBERLINE_INVITE_HOST }}
+        run: |
+          tools/release.sh
+          cd android && ./gradlew assembleStandardDebugAndroidTest -Ppip=apk --no-configuration-cache
       - uses: actions/upload-artifact@v7
         with:
           name: timberline-release
           path: |
-            android/app/build/outputs/apk/release/app-release.apk
-            android/app/build/outputs/bundle/release/app-release.aab
+            release
+            !release/*.zip
+          compression-level: 0
           if-no-files-found: error
+      - name: Allow the emulator to use KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Try the release build offline, and ask Pip something
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          ram-size: 5120M
+          disk-size: 8192M
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash tools/release-smoke.sh

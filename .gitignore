@@ -25,6 +25,8 @@ android/keystore.properties
 # Release artifacts are attached to releases, not committed
 *.apk
 *.aab
+/release/
+android/screens/
 
 # Plugin caches
 .impeccable/

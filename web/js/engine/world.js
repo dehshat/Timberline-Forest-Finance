@@ -85,8 +85,8 @@ export function createWorld(host, opts = {}) {
   }
   // Drop detail when the phone can't keep up, and say nothing about it.
   function pace(ms) { frames.push(ms); if (frames.length < 90) return; const avg = frames.reduce((a, b) => a + b) / frames.length; frames = []; if (avg > 34 && dpr > 1) { dpr = Math.max(1, dpr - 0.35); size(); } else if (avg > 40 && renderer.shadowMap.enabled) { renderer.shadowMap.enabled = false; sun.castShadow = false; scene.traverse(o => { if (o.material?.isMeshLambertMaterial) o.material.needsUpdate = true; }); } }
-  let dpr = Math.min(devicePixelRatio || 1, [1, 1.5, 2][quality]); const fps = opts.saver ? 1000 / 31 : 0;
-  function loop(now) { raf = running ? requestAnimationFrame(loop) : 0; if (!running) return; const ms = now - last; if (fps && ms < fps) return; last = now; const dt = Math.min(0.05, ms / 1000); T0 += dt; step(dt, T0); renderer.render(scene, cam); if (ms < 400) pace(ms); }
+  let dpr = Math.min(devicePixelRatio || 1, [1, 1.5, 2][quality]); let fps = opts.saver ? 1000 / 31 : 0;
+  function loop(now) { raf = running ? requestAnimationFrame(loop) : 0; if (!running) return; const ms = now - last; if (fps && ms < fps) return; last = now; const dt = Math.min(0.05, ms / 1000); T0 += dt; step(dt, T0); renderer.render(scene, cam); if (ms < 400 && !fps) pace(ms); }
   const size = () => { const w = host.clientWidth || 390, h = host.clientHeight || 844; renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); cam.aspect = w / h; cam.fov = cam.aspect < 0.8 ? 46 : 38; if (lift) cam.setViewOffset(w, h, 0, lift / 2, w, h); else cam.clearViewOffset(); cam.updateProjectionMatrix(); }; let lift = 0;
   const ro = new ResizeObserver(size); ro.observe(host); size();
   const play = () => { if (running || dead || document.hidden || held) return; running = true; last = performance.now(); raf = requestAnimationFrame(loop); }, pause = () => { running = false; cancelAnimationFrame(raf); }; let held = false; document.addEventListener('visibilitychange', () => (document.hidden ? pause() : play()));
@@ -119,6 +119,8 @@ export function createWorld(host, opts = {}) {
     goTo(id) { const o = focus?.L.objects.find(o => o.id === id); if (!o) return; const d = o.r + 1.4, a = Math.atan2(-o.x, 5 - o.z); for (const [q, e] of [[a, d], [a + 0.6, d], [a - 0.6, d], [a, d + 1.5]]) { const x = o.x + Math.sin(q) * e, z = o.z + Math.cos(q) * e; if (focus.world.open(x, z)) { me.x = x; me.z = z; me.face = q + Math.PI; me.yaw = q; return; } } },
     // Shows the focused world as it would look at another progress, without changing anything real.
     imagine(p) { if (focus) focus.setProgress(p, { animate: false }); }, light, setHour(h) { hourOverride = h; if (P1) light(P1.style); }, setHaze(v) { haze = v; if (P1) light(P1.style, true); }, capture, toScreen(x, y, z) { const v = new T.Vector3(x, y, z).add(focus.group.position).project(cam); return v.z > 1 ? null : [(v.x + 1) / 2 * host.clientWidth, (1 - v.y) / 2 * host.clientHeight]; }, peerSpots() { return [...peers].filter(([, p]) => p.g.parent).map(([id, p]) => ({ id, name: p.name, away: p.away, at: this.toScreen(p.x, p.g.position.y + 2.5, p.z) })); }, pipSpot() { return focus && this.toScreen(buddyAt.x, buddy.position.y + 1.7, buddyAt.z); },
+    // Slows the drawing while the language model is thinking, so the two don't fight over the processor.
+    rest(on) { fps = on ? 1000 / 16 : opts.saver ? 1000 / 31 : 0; },
     play() { held = false; play(); }, pause() { held = true; pause(); }, step(n = 1, dt = 0.05) { for (let i = 0; i < n; i++) { T0 += dt; step(dt, T0); } renderer.render(scene, cam); }, info: () => ({ ...renderer.info.render, geometries: renderer.info.memory.geometries, dpr, quality }), dispose() { dead = true; pause(); ro.disconnect(); renderer.dispose(); canvas.remove(); }, LOOK,
   };
 }

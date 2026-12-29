@@ -2,7 +2,7 @@
 # Installs the app with the model inside and runs only the tests that use it.
 set -u
 out=app/build/outputs/apk; id=io.github.dehshat.timberline.trail.debug
-adb install -r $out/standard/debug/app-standard-debug.apk || exit 1
+apk=$(ls ../release/*-testing.apk 2>/dev/null || echo $out/standard/debug/app-standard-debug.apk); adb install -r "$apk" || exit 1
 adb install -r "$(ls $out/androidTest/standard/debug/*.apk | head -1)" || exit 1
 adb logcat -c
 r=$(adb shell am instrument -w -r -e class io.github.dehshat.timberline.BrainTest "$id.test/androidx.test.runner.AndroidJUnitRunner")

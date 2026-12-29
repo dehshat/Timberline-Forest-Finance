@@ -26,7 +26,8 @@ class ScreenTest {
     private fun until(scenario: ActivityScenario<MainActivity>, js: String): Boolean { repeat(90) { if (ask(scenario, js) == "true") return true; Thread.sleep(1000) }; return false }
     private fun shot(name: String) {
         val b = tools.uiAutomation.takeScreenshot() ?: return
-        File(tools.targetContext.getExternalFilesDir(null), "$name.jpg").outputStream().use { b.compress(android.graphics.Bitmap.CompressFormat.JPEG, 70, it) }
+        fun keep(n: String, x: android.graphics.Bitmap, q: Int) = File(tools.targetContext.getExternalFilesDir(null), "$n.jpg").outputStream().use { x.compress(android.graphics.Bitmap.CompressFormat.JPEG, q, it) }
+        keep(name, b, 85); keep("small-$name", android.graphics.Bitmap.createScaledBitmap(b.copy(android.graphics.Bitmap.Config.ARGB_8888, false), 360, 360 * b.height / b.width, true), 50)
     }
 
     @Test fun opensToTheFirstQuestionAndKeepsWhatIsRecorded() {
